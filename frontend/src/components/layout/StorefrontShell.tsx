@@ -6,6 +6,7 @@ import { DemoCartDrawer } from './DemoCartDrawer';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { MarketBar } from './MarketBar';
+import { NotificationsDrawer } from './NotificationsDrawer';
 
 interface StorefrontShellProps {
   searchQuery?: string;
@@ -36,11 +37,18 @@ export function StorefrontShell({
     removeFromCart,
     clearCart,
     session,
+    notifications,
     unreadNotificationCount,
+    notificationsLoading,
+    notificationsError,
+    refreshNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
   } = useMarketplace();
 
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   return (
     <div id="top" className="nc-app-shell">
@@ -51,6 +59,7 @@ export function StorefrontShell({
         demoCartCount={cartCount}
         onOpenCartDrawer={() => setCartDrawerOpen(true)}
         onOpenAuthModal={() => setAuthModalOpen(true)}
+        onOpenNotificationsDrawer={() => setNotificationsOpen(true)}
         unreadNotifications={unreadNotificationCount}
         activeUserLabel={session.role === 'guest' ? 'Sign In' : session.name}
         disabled={headerDisabled}
@@ -80,6 +89,18 @@ export function StorefrontShell({
       <AuthModal
         open={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
+      />
+
+      <NotificationsDrawer
+        open={notificationsOpen}
+        onClose={() => setNotificationsOpen(false)}
+        notifications={notifications}
+        unreadCount={unreadNotificationCount}
+        loading={notificationsLoading}
+        error={notificationsError}
+        onRetry={() => void refreshNotifications()}
+        onMarkRead={markNotificationRead}
+        onMarkAllRead={markAllNotificationsRead}
       />
     </div>
   );

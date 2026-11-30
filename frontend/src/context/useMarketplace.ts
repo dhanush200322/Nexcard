@@ -45,6 +45,9 @@ export interface MarketplaceContextValue {
   ) => Promise<DemoOrder | null>;
   notifications: AppNotification[];
   unreadNotificationCount: number;
+  notificationsLoading: boolean;
+  notificationsError: string | null;
+  refreshNotifications: () => Promise<void>;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
   toasts: ToastMessage[];

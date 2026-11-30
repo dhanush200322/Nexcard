@@ -9,6 +9,7 @@ import { authRouter } from './routes/authRoutes.js';
 import { cartRouter } from './routes/cartRoutes.js';
 import { catalogRouter } from './routes/catalogRoutes.js';
 import { healthRouter } from './routes/healthRoutes.js';
+import { notificationRouter } from './routes/notificationRoutes.js';
 import { orderRouter } from './routes/orderRoutes.js';
 import { sellerRouter } from './routes/sellerRoutes.js';
 
@@ -43,6 +44,7 @@ export function createApp() {
   app.use('/api', authRouter);
   app.use('/api', cartRouter);
   app.use('/api', orderRouter);
+  app.use('/api', notificationRouter);
   app.use('/api', sellerRouter);
   app.use('/api', adminRouter);
 
@@ -51,6 +53,7 @@ export function createApp() {
   app.use('/api/v1', authRouter);
   app.use('/api/v1', cartRouter);
   app.use('/api/v1', orderRouter);
+  app.use('/api/v1', notificationRouter);
   app.use('/api/v1', sellerRouter);
   app.use('/api/v1', adminRouter);
 

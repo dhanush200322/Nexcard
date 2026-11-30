@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { io } from 'socket.io-client';
 import { formatMoney } from '../data/mockStorefront';
 import {
   INITIAL_DEMO_CART,
@@ -19,6 +20,12 @@ import {
   removeServerCartItem,
   updateServerCartItem,
 } from '../services/authCartOrderApi';
+import {
+  fetchNotifications,
+  getSocketOrigin,
+  markAllNotificationsReadApi,
+  markNotificationReadApi,
+} from '../services/notificationApi';
 import type {
   AppNotification,
   CartLineItem,
@@ -66,6 +73,8 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
   const [cartItems, setCartItems] = useState<CartLineItem[]>(INITIAL_DEMO_CART);
   const [orders, setOrders] = useState<DemoOrder[]>(INITIAL_DEMO_ORDERS);
   const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [notificationsError, setNotificationsError] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const formatPrice = useCallback(
@@ -82,13 +91,34 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
+  const refreshNotifications = useCallback(async () => {
+    if (!liveApi || !authToken) return;
+    setNotificationsLoading(true);
+    setNotificationsError(null);
+    try {
+      const feed = await fetchNotifications(authToken, { limit: 30 });
+      setNotifications(feed.items);
+    } catch (err) {
+      setNotificationsError(
+        err instanceof Error ? err.message : 'Unable to sync notifications'
+      );
+    } finally {
+      setNotificationsLoading(false);
+    }
+  }, [authToken, liveApi]);
+
   const syncAccountData = useCallback(async (token: string) => {
-    const [cartRes, ordersRes] = await Promise.all([
+    const [cartRes, ordersRes, notifRes] = await Promise.all([
       fetchServerCart(token),
       fetchServerOrders(token),
+      fetchNotifications(token, { limit: 30 }).catch(() => ({
+        items: [] as AppNotification[],
+        unreadCount: 0,
+      })),
     ]);
     setCartItems(cartRes.items);
     setOrders(ordersRes);
+    setNotifications(notifRes.items);
   }, []);
 
   useEffect(() => {
@@ -123,6 +153,44 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       active = false;
     };
   }, [authToken, liveApi, syncAccountData]);
+
+  useEffect(() => {
+    if (!liveApi || !authToken) return;
+
+    const socket = io(getSocketOrigin(), {
+      auth: { token: authToken },
+      transports: ['websocket', 'polling'],
+      reconnection: true,
+    });
+
+    socket.on('connect', () => {
+      void fetchNotifications(authToken, { limit: 30 })
+        .then((feed) => {
+          setNotifications(feed.items);
+          setNotificationsError(null);
+        })
+        .catch(() => undefined);
+    });
+
+    socket.on('notification:new', (incoming: AppNotification) => {
+      if (!incoming?.id) return;
+      setNotifications((prev) => {
+        if (prev.some((item) => item.id === incoming.id)) {
+          return prev;
+        }
+        return [incoming, ...prev];
+      });
+      pushToast({
+        variant: 'info',
+        title: incoming.title,
+        message: incoming.message,
+      });
+    });
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [authToken, liveApi, pushToast]);
 
   const loginWithBackend = useCallback(
     async (email: string, password: string) => {
@@ -187,6 +255,8 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       setSession(ROLE_DEFAULTS.customer);
       setCartItems(INITIAL_DEMO_CART);
       setOrders(INITIAL_DEMO_ORDERS);
+      setNotifications(INITIAL_NOTIFICATIONS);
+      setNotificationsError(null);
       pushToast({ variant: 'info', title: 'Signed out of account' });
     } finally {
       setAuthLoading(false);
@@ -448,15 +518,24 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     [authToken, currency, pushToast]
   );
 
-  const markNotificationRead = useCallback((id: string) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
-    );
-  }, []);
+  const markNotificationRead = useCallback(
+    (id: string) => {
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+      );
+      if (liveApi && authToken) {
+        void markNotificationReadApi(authToken, id).catch(() => undefined);
+      }
+    },
+    [authToken, liveApi]
+  );
 
   const markAllNotificationsRead = useCallback(() => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-  }, []);
+    if (liveApi && authToken) {
+      void markAllNotificationsReadApi(authToken).catch(() => undefined);
+    }
+  }, [authToken, liveApi]);
 
   const cartCount = useMemo(
     () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
@@ -499,6 +578,9 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       placeDemoOrderRemote,
       notifications,
       unreadNotificationCount,
+      notificationsLoading,
+      notificationsError,
+      refreshNotifications,
       markNotificationRead,
       markAllNotificationsRead,
       toasts,
@@ -529,6 +611,9 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       placeDemoOrderRemote,
       notifications,
       unreadNotificationCount,
+      notificationsLoading,
+      notificationsError,
+      refreshNotifications,
       markNotificationRead,
       markAllNotificationsRead,
       toasts,

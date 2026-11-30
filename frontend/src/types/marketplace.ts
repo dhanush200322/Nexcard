@@ -65,6 +65,9 @@ export interface AppNotification {
   createdAt: string;
   read: boolean;
   kind: 'order' | 'seller' | 'system';
+  entityType?: 'Order' | 'SellerProfile' | 'Product' | 'System';
+  entityId?: string;
+  orderNumber?: string;
 }
 
 export interface ToastMessage {

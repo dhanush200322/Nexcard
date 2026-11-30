@@ -10,6 +10,7 @@ interface HeaderProps {
   demoCartCount: number;
   onOpenCartDrawer?: () => void;
   onOpenAuthModal?: () => void;
+  onOpenNotificationsDrawer?: () => void;
   unreadNotifications?: number;
   activeUserLabel?: string;
   disabled?: boolean;
@@ -21,6 +22,7 @@ export function Header({
   demoCartCount,
   onOpenCartDrawer,
   onOpenAuthModal,
+  onOpenNotificationsDrawer,
   unreadNotifications = 0,
   activeUserLabel = 'Sign In',
   disabled = false,
@@ -122,7 +124,8 @@ export function Header({
               type="button"
               className="nc-notif-btn nc-tablet-up"
               aria-label={`Notifications (${unreadNotifications} unread)`}
-              title="Notifications center (scheduled for next phase)"
+              title="Open notifications center"
+              onClick={onOpenNotificationsDrawer}
               disabled={disabled}
             >
               <Bell size={16} aria-hidden="true" />

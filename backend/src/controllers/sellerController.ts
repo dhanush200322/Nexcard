@@ -8,6 +8,7 @@ import { SellerProfile } from '../models/SellerProfile.js';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { recordAuditLog } from '../utils/audit.js';
+import { createAndEmitNotification } from '../utils/notifications.js';
 
 const VALID_LINE_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   Placed: ['Confirmed'],
@@ -457,6 +458,17 @@ export async function updateSellerOrderLineStatus(
         fromStatus: currentStatus,
         toStatus: status,
       },
+    });
+
+    await createAndEmitNotification({
+      recipientId: String(order.userId),
+      kind: 'order',
+      title: `Order ${order.orderNumber} ${status}`,
+      message: `${line.title} has been marked ${status} by ${line.sellerName} (Demo / Unpaid).`,
+      entityType: 'Order',
+      entityId: String(order._id),
+      orderNumber: order.orderNumber,
+      eventKey: `order:${String(order._id)}:product:${productId}:status:${status}`,
     });
 
     res.status(200).json({

@@ -2,6 +2,7 @@ import type { Server } from 'node:http';
 import { createApp } from './app.js';
 import { connectDatabase, disconnectDatabase } from './config/db.js';
 import { env } from './config/env.js';
+import { closeSocketServer, initSocketServer } from './realtime/socketServer.js';
 
 let server: Server | null = null;
 let isShuttingDown = false;
@@ -18,6 +19,7 @@ async function shutdown(signal: string): Promise<void> {
   forceExitTimer.unref();
 
   try {
+    await closeSocketServer();
     if (server) {
       await new Promise<void>((resolve, reject) => {
         server!.close((err) => (err ? reject(err) : resolve()));
@@ -51,6 +53,7 @@ async function start(): Promise<void> {
   server = app.listen(env.PORT, () => {
     console.log(`[NexCart API] Listening on port ${env.PORT} (${env.NODE_ENV})`);
   });
+  initSocketServer(server);
 
   process.on('SIGINT', () => void shutdown('SIGINT'));
   process.on('SIGTERM', () => void shutdown('SIGTERM'));
