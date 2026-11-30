@@ -78,6 +78,22 @@ export function errorHandler(
     return;
   }
 
+  if (
+    typeof err === 'object' &&
+    err !== null &&
+    'status' in err &&
+    (err as { status?: number }).status === 413
+  ) {
+    res.status(413).json({
+      success: false,
+      error: {
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'Uploaded file or request payload exceeds maximum allowed size',
+      },
+    });
+    return;
+  }
+
   // Never leak stack traces or credentials in production responses
   const message =
     env.NODE_ENV === 'production'

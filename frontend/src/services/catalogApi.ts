@@ -1,5 +1,5 @@
 import type { CategoryItem, ProductItem } from '../types/storefront';
-import { API_ENDPOINTS, buildApiUrl } from './apiContract';
+import { API_ENDPOINTS, buildApiUrl, resolveMediaUrl } from './apiContract';
 
 export interface ProductQueryParams {
   q?: string;
@@ -45,7 +45,7 @@ function mapCategory(raw: RawRecord): CategoryItem {
     itemCount: Number(raw.itemCount ?? 0),
     verified: Boolean(raw.verified),
     icon: (raw.icon as CategoryItem['icon']) ?? 'tech',
-    imageUrl: typeof raw.imageUrl === 'string' ? raw.imageUrl : undefined,
+    imageUrl: typeof raw.imageUrl === 'string' ? resolveMediaUrl(raw.imageUrl) : undefined,
     subtitle: typeof raw.subtitle === 'string' ? raw.subtitle : undefined,
   };
 }
@@ -62,9 +62,9 @@ function mapProduct(raw: RawRecord): ProductItem {
     stock: Number(raw.stock ?? 0),
     visualKind: (raw.visualKind as ProductItem['visualKind']) ?? 'headphones',
     visualTag: String(raw.visualTag ?? ''),
-    imageUrl: typeof raw.imageUrl === 'string' ? raw.imageUrl : undefined,
+    imageUrl: typeof raw.imageUrl === 'string' ? resolveMediaUrl(raw.imageUrl) : undefined,
     galleryUrls: Array.isArray(raw.galleryUrls)
-      ? (raw.galleryUrls as string[])
+      ? (raw.galleryUrls as string[]).map((u) => resolveMediaUrl(u) ?? u)
       : undefined,
     description: typeof raw.description === 'string' ? raw.description : undefined,
     rating: typeof raw.rating === 'number' ? raw.rating : undefined,

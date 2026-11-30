@@ -168,14 +168,40 @@ export async function listSellerProducts(
   next: NextFunction
 ): Promise<void> {
   try {
-    const products = await Product.find({ sellerId: req.user!.id })
-      .sort({ updatedAt: -1 })
-      .lean();
+    const query = req.query as {
+      page?: number;
+      limit?: number;
+      status?: 'all' | 'active' | 'draft' | 'archived';
+    };
+
+    const filter: Record<string, unknown> = { sellerId: req.user!.id };
+    if (query.status && query.status !== 'all') {
+      filter.status = query.status;
+    }
+
+    const page = Number(query.page ?? 1);
+    const limit = Number(query.limit ?? 50);
+    const skip = (page - 1) * limit;
+
+    const [products, total] = await Promise.all([
+      Product.find(filter).sort({ updatedAt: -1 }).skip(skip).limit(limit).lean(),
+      Product.countDocuments(filter),
+    ]);
+
+    const totalPages = Math.max(1, Math.ceil(total / limit));
 
     res.status(200).json({
       success: true,
       data: products,
-      meta: { total: products.length },
+      meta: { total },
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
     });
   } catch (err) {
     next(err);
@@ -200,6 +226,8 @@ export async function createSellerProduct(
       description,
       variants = [],
       shippingNote,
+      imageUrl,
+      galleryUrls = [],
       status = 'active',
     } = req.body as {
       title: string;
@@ -211,6 +239,8 @@ export async function createSellerProduct(
       description?: string;
       variants?: string[];
       shippingNote?: string;
+      imageUrl?: string;
+      galleryUrls?: string[];
       status?: 'active' | 'draft';
     };
 
@@ -245,6 +275,8 @@ export async function createSellerProduct(
       description: description?.trim(),
       variants,
       shippingNote: shippingNote?.trim(),
+      ...(imageUrl ? { imageUrl: imageUrl.trim() } : {}),
+      galleryUrls: galleryUrls.map((url) => url.trim()),
       status,
       featured: false,
       releaseOrder: Math.floor(Date.now() / 1000),
@@ -297,10 +329,13 @@ export async function updateSellerProduct(
       categorySlug: string;
       priceUsd: number;
       stock: number;
+      visualKind: 'headphones' | 'lamp' | 'pourover' | 'deskpad' | 'spotlight';
       visualTag: string;
       description: string;
       variants: string[];
       shippingNote: string;
+      imageUrl: string | null;
+      galleryUrls: string[];
       status: 'active' | 'draft' | 'archived';
     }>;
 
@@ -318,10 +353,17 @@ export async function updateSellerProduct(
     if (updates.title !== undefined) product.title = updates.title.trim();
     if (updates.priceUsd !== undefined) product.priceUsd = updates.priceUsd;
     if (updates.stock !== undefined) product.stock = updates.stock;
+    if (updates.visualKind !== undefined) product.visualKind = updates.visualKind;
     if (updates.visualTag !== undefined) product.visualTag = updates.visualTag.trim().toUpperCase();
     if (updates.description !== undefined) product.description = updates.description.trim();
     if (updates.variants !== undefined) product.variants = updates.variants;
     if (updates.shippingNote !== undefined) product.shippingNote = updates.shippingNote.trim();
+    if (updates.imageUrl !== undefined) {
+      product.imageUrl = updates.imageUrl ? updates.imageUrl.trim() : undefined;
+    }
+    if (updates.galleryUrls !== undefined) {
+      product.galleryUrls = updates.galleryUrls.map((url) => url.trim());
+    }
     if (updates.status !== undefined) product.status = updates.status;
 
     await product.save();

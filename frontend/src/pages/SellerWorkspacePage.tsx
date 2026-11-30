@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { StorefrontShell } from '../components/layout/StorefrontShell';
+import { SellerProductFormModal } from '../components/seller/SellerProductFormModal';
 import { EmptyState, ErrorBanner, LoadingSkeletonGrid } from '../components/states/SystemStates';
-import { Badge, Button, Card, Input, Select } from '../components/ui';
+import { Badge, Button, Card, FallbackImage, Input, Pagination, Select } from '../components/ui';
 import { useMarketplace } from '../context/useMarketplace';
+import { resolveMediaUrl } from '../services/apiContract';
 import {
   applyForSeller,
-  createSellerProduct,
   fetchMySellerApplication,
   fetchSellerDashboard,
   fetchSellerOrders,
@@ -18,13 +19,16 @@ import {
   type SellerProductDto,
   type SellerProfileDto,
 } from '../services/sellerAdminApi';
+import './SellerWorkspacePage.css';
 
-const CATEGORY_OPTIONS = [
-  { value: 'audio-studio', label: 'Audio & Studio' },
-  { value: 'electronics-tech', label: 'Electronics & Tech' },
-  { value: 'home-living', label: 'Home & Living' },
-  { value: 'workstation-gear', label: 'Workstation Gear' },
+const STATUS_FILTER_OPTIONS = [
+  { value: 'all', label: 'All statuses' },
+  { value: 'active', label: 'Active' },
+  { value: 'draft', label: 'Draft' },
+  { value: 'archived', label: 'Archived' },
 ];
+
+const PRODUCTS_PER_PAGE = 6;
 
 export function SellerWorkspacePage() {
   const navigate = useNavigate();
@@ -44,14 +48,12 @@ export function SellerWorkspacePage() {
   const [description, setDescription] = useState('');
   const [submittingApp, setSubmittingApp] = useState(false);
 
-  // Create product form
-  const [prodTitle, setProdTitle] = useState('');
-  const [prodCategory, setProdCategory] = useState('audio-studio');
-  const [prodPrice, setProdPrice] = useState('95');
-  const [prodStock, setProdStock] = useState('10');
-  const [prodTag, setProdTag] = useState('AUDIO');
-  const [prodDesc, setProdDesc] = useState('');
-  const [creatingProduct, setCreatingProduct] = useState(false);
+  // Product management & modal state
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'draft' | 'archived'>('all');
+  const [productPage, setProductPage] = useState(1);
+  const [productModalOpen, setProductModalOpen] = useState(false);
+  const [productModalMode, setProductModalMode] = useState<'create' | 'edit'>('create');
+  const [editingProduct, setEditingProduct] = useState<SellerProductDto | null>(null);
 
   const loadWorkspace = useCallback(async () => {
     if (!authToken) {
@@ -116,33 +118,45 @@ export function SellerWorkspacePage() {
     }
   }
 
-  async function handleCreateProduct(e: FormEvent) {
-    e.preventDefault();
-    if (!authToken) return;
-    setCreatingProduct(true);
-    try {
-      await createSellerProduct(authToken, {
-        title: prodTitle.trim(),
-        categorySlug: prodCategory,
-        priceUsd: Number(prodPrice),
-        stock: Number(prodStock),
-        visualTag: prodTag.trim() || 'STUDIO',
-        description: prodDesc.trim() || undefined,
-        status: 'active',
-      });
-      setProdTitle('');
-      setProdDesc('');
-      pushToast({ variant: 'success', title: 'Product published to catalog' });
-      await loadWorkspace();
-    } catch (err) {
-      pushToast({
-        variant: 'error',
-        title: 'Could not create product',
-        message: err instanceof Error ? err.message : 'Validation failed',
-      });
-    } finally {
-      setCreatingProduct(false);
-    }
+  const filteredProducts = useMemo(
+    () =>
+      statusFilter === 'all'
+        ? products
+        : products.filter((prod) => prod.status === statusFilter),
+    [products, statusFilter]
+  );
+
+  const totalProductPages = Math.max(1, Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE));
+  const safeProductPage = Math.min(productPage, totalProductPages);
+  const paginatedProducts = useMemo(() => {
+    const start = (safeProductPage - 1) * PRODUCTS_PER_PAGE;
+    return filteredProducts.slice(start, start + PRODUCTS_PER_PAGE);
+  }, [filteredProducts, safeProductPage]);
+
+  function openCreateModal() {
+    setProductModalMode('create');
+    setEditingProduct(null);
+    setProductModalOpen(true);
+  }
+
+  function openEditModal(prod: SellerProductDto) {
+    setProductModalMode('edit');
+    setEditingProduct(prod);
+    setProductModalOpen(true);
+  }
+
+  async function handleProductSaved(_saved: SellerProductDto, mode: 'create' | 'edit') {
+    setProductModalOpen(false);
+    setEditingProduct(null);
+    pushToast({
+      variant: 'success',
+      title: mode === 'create' ? 'Product created' : 'Product updated',
+      message:
+        mode === 'create'
+          ? 'Your listing has been saved to the seller catalog.'
+          : 'Your product changes have been saved.',
+    });
+    await loadWorkspace();
   }
 
   async function handleQuickStockAdjust(product: SellerProductDto, delta: number) {
@@ -333,117 +347,150 @@ export function SellerWorkspacePage() {
           )}
 
           <Card padding="lg">
-            <h2 style={{ margin: '0 0 12px', fontSize: '18px' }}>Publish New Product</h2>
-            <form
-              onSubmit={(e) => void handleCreateProduct(e)}
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                gap: '12px',
-              }}
-            >
-              <Input
-                label="Product Title"
-                value={prodTitle}
-                onChange={(e) => setProdTitle(e.target.value)}
-                placeholder="e.g. Studio Desk Stand"
-                required
-              />
-              <Select
-                label="Category"
-                value={prodCategory}
-                onChange={(e) => setProdCategory(e.target.value)}
-                options={CATEGORY_OPTIONS}
-              />
-              <Input
-                label="Price (USD)"
-                type="number"
-                min={1}
-                value={prodPrice}
-                onChange={(e) => setProdPrice(e.target.value)}
-                required
-              />
-              <Input
-                label="Initial Stock"
-                type="number"
-                min={0}
-                value={prodStock}
-                onChange={(e) => setProdStock(e.target.value)}
-                required
-              />
-              <Input
-                label="Tag"
-                value={prodTag}
-                onChange={(e) => setProdTag(e.target.value)}
-                required
-              />
-              <Input
-                label="Description"
-                value={prodDesc}
-                onChange={(e) => setProdDesc(e.target.value)}
-                placeholder="Materials and specs"
-              />
-              <div style={{ display: 'flex', alignItems: 'flex-end' }}>
-                <Button type="submit" variant="primary" loading={creatingProduct}>
-                  Publish Product
+            <div className="nc-seller-section-head">
+              <div>
+                <h2 className="nc-seller-section-title">
+                  My Products ({filteredProducts.length})
+                </h2>
+                <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--nc-text-secondary)' }}>
+                  Manage pricing, stock, product details, and media for your store listings.
+                </p>
+              </div>
+              <div className="nc-seller-toolbar">
+                <Select
+                  label="Filter by status"
+                  value={statusFilter}
+                  onChange={(e) => {
+                    setStatusFilter(e.target.value as 'all' | 'active' | 'draft' | 'archived');
+                    setProductPage(1);
+                  }}
+                  options={STATUS_FILTER_OPTIONS}
+                />
+                <Button type="button" variant="primary" onClick={openCreateModal}>
+                  Add Product
                 </Button>
               </div>
-            </form>
-          </Card>
+            </div>
 
-          <Card padding="lg">
-            <h2 style={{ margin: '0 0 12px', fontSize: '18px' }}>
-              My Products ({products.length})
-            </h2>
-            {products.length === 0 ? (
-              <p style={{ margin: 0, color: 'var(--nc-text-secondary)' }}>
-                No products published yet. Use the form above to add your first item.
-              </p>
+            {filteredProducts.length === 0 ? (
+              <EmptyState
+                title={
+                  products.length === 0
+                    ? 'No products published yet'
+                    : 'No products match this status filter'
+                }
+                description={
+                  products.length === 0
+                    ? 'Add your first product with photos, pricing, and inventory to start selling.'
+                    : 'Switch the status filter or add a new product listing.'
+                }
+                actionLabel={products.length === 0 ? 'Add Product' : 'Show All Products'}
+                onReset={() => {
+                  if (products.length === 0) {
+                    openCreateModal();
+                  } else {
+                    setStatusFilter('all');
+                  }
+                }}
+              />
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {products.map((prod) => (
-                  <div
-                    key={prod._id}
-                    style={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '12px',
-                      paddingBottom: '12px',
-                      borderBottom: '1px solid var(--nc-border)',
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontWeight: 600 }}>{prod.title}</div>
-                      <div style={{ fontSize: '13px', color: 'var(--nc-text-secondary)' }}>
-                        {formatPrice(prod.priceUsd)} &bull; Stock: {prod.stock} &bull; {prod.categorySlug}
+              <>
+                <div className="nc-seller-product-list">
+                  {paginatedProducts.map((prod) => (
+                    <div key={prod._id} className="nc-seller-product-row">
+                      <div className="nc-seller-product-identity">
+                        <div className="nc-seller-product-thumb">
+                          <FallbackImage
+                            src={resolveMediaUrl(prod.imageUrl)}
+                            alt={prod.title}
+                            fallbackKind={prod.visualKind ?? 'lamp'}
+                            compact
+                          />
+                        </div>
+                        <div className="nc-seller-product-info">
+                          <div className="nc-seller-product-title">{prod.title}</div>
+                          <div className="nc-seller-product-meta">
+                            {formatPrice(prod.priceUsd)} &bull; Stock: {prod.stock} &bull;{' '}
+                            {prod.categorySlug}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="nc-seller-product-actions">
+                        <Badge
+                          variant={
+                            prod.status === 'active'
+                              ? 'success'
+                              : prod.status === 'archived'
+                                ? 'warning'
+                                : 'neutral'
+                          }
+                        >
+                          {prod.status}
+                        </Badge>
+                        {prod.status === 'active' && (
+                          <Link
+                            to={`/products/${prod.slug}`}
+                            style={{
+                              fontSize: '13px',
+                              fontWeight: 600,
+                              color: 'var(--nc-brand-primary)',
+                            }}
+                          >
+                            View
+                          </Link>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => openEditModal(prod)}
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => void handleQuickStockAdjust(prod, -1)}
+                          aria-label={`Decrease stock for ${prod.title}`}
+                        >
+                          -1
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => void handleQuickStockAdjust(prod, 1)}
+                          aria-label={`Increase stock for ${prod.title}`}
+                        >
+                          +1
+                        </Button>
                       </div>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Badge variant={prod.status === 'active' ? 'success' : 'neutral'}>
-                        {prod.status}
-                      </Badge>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => void handleQuickStockAdjust(prod, -1)}
-                      >
-                        -1 Stock
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => void handleQuickStockAdjust(prod, 1)}
-                      >
-                        +1 Stock
-                      </Button>
-                    </div>
+                  ))}
+                </div>
+
+                {totalProductPages > 1 && (
+                  <div style={{ marginTop: '16px' }}>
+                    <Pagination
+                      currentPage={safeProductPage}
+                      totalPages={totalProductPages}
+                      onPageChange={setProductPage}
+                    />
                   </div>
-                ))}
-              </div>
+                )}
+              </>
             )}
           </Card>
+
+          <SellerProductFormModal
+            open={productModalOpen}
+            mode={productModalMode}
+            token={tokenOrEmpty(authToken)}
+            product={editingProduct}
+            onClose={() => {
+              setProductModalOpen(false);
+              setEditingProduct(null);
+            }}
+            onSaved={(saved, mode) => void handleProductSaved(saved, mode)}
+          />
 
           <Card padding="lg">
             <h2 style={{ margin: '0 0 12px', fontSize: '18px' }}>

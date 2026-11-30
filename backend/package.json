@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "start": "node dist/server.js",
     "seed": "tsx src/scripts/seedCatalog.ts",
-    "test:realtime": "tsx src/scripts/testRealtime.ts"
+    "test:realtime": "tsx src/scripts/testRealtime.ts",
+    "test:seller-media": "tsx src/scripts/testSellerMedia.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

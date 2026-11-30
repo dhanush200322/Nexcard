@@ -26,6 +26,13 @@ export interface SellerDashboardDto {
   };
 }
 
+export type SellerProductVisualKind =
+  | 'headphones'
+  | 'lamp'
+  | 'pourover'
+  | 'deskpad'
+  | 'spotlight';
+
 export interface SellerProductDto {
   _id: string;
   slug: string;
@@ -34,10 +41,30 @@ export interface SellerProductDto {
   categorySlug: string;
   priceUsd: number;
   stock: number;
+  visualKind?: SellerProductVisualKind;
   visualTag: string;
+  imageUrl?: string;
+  galleryUrls?: string[];
+  variants?: string[];
+  shippingNote?: string;
   status: 'active' | 'draft' | 'archived';
   description?: string;
+  updatedAt?: string;
 }
+
+export interface UploadedProductImageDto {
+  imageUrl: string;
+  mimeType: string;
+  sizeBytes: number;
+}
+
+export const ALLOWED_PRODUCT_IMAGE_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+] as const;
+
+export const MAX_PRODUCT_IMAGE_BYTES = 2 * 1024 * 1024;
 
 export interface SellerOrderLineDto {
   productId: string;
@@ -142,17 +169,39 @@ export function fetchSellerProducts(token: string): Promise<SellerProductDto[]> 
   return requestAuthJson<SellerProductDto[]>(API_ENDPOINTS.seller.products, token);
 }
 
+export interface CreateSellerProductInput {
+  title: string;
+  categorySlug: string;
+  priceUsd: number;
+  stock: number;
+  visualKind?: SellerProductVisualKind;
+  visualTag: string;
+  description?: string;
+  variants?: string[];
+  shippingNote?: string;
+  imageUrl?: string;
+  galleryUrls?: string[];
+  status?: 'active' | 'draft';
+}
+
+export interface UpdateSellerProductInput {
+  title?: string;
+  categorySlug?: string;
+  priceUsd?: number;
+  stock?: number;
+  visualKind?: SellerProductVisualKind;
+  visualTag?: string;
+  description?: string;
+  variants?: string[];
+  shippingNote?: string;
+  imageUrl?: string | null;
+  galleryUrls?: string[];
+  status?: 'active' | 'draft' | 'archived';
+}
+
 export function createSellerProduct(
   token: string,
-  input: {
-    title: string;
-    categorySlug: string;
-    priceUsd: number;
-    stock: number;
-    visualTag: string;
-    description?: string;
-    status?: 'active' | 'draft';
-  }
+  input: CreateSellerProductInput
 ): Promise<SellerProductDto> {
   return requestAuthJson<SellerProductDto>(API_ENDPOINTS.seller.products, token, {
     method: 'POST',
@@ -163,7 +212,7 @@ export function createSellerProduct(
 export function updateSellerProduct(
   token: string,
   id: string,
-  input: Partial<{ priceUsd: number; stock: number; status: 'active' | 'draft' | 'archived' }>
+  input: UpdateSellerProductInput
 ): Promise<SellerProductDto> {
   return requestAuthJson<SellerProductDto>(
     `${API_ENDPOINTS.seller.products}/${encodeURIComponent(id)}`,
@@ -173,6 +222,54 @@ export function updateSellerProduct(
       body: JSON.stringify(input),
     }
   );
+}
+
+export async function uploadSellerProductImage(
+  token: string,
+  file: File
+): Promise<UploadedProductImageDto> {
+  if (!ALLOWED_PRODUCT_IMAGE_TYPES.includes(file.type as (typeof ALLOWED_PRODUCT_IMAGE_TYPES)[number])) {
+    throw new CatalogApiError(
+      'Unsupported image format. Please choose a JPEG, PNG, or WebP file.',
+      415,
+      'UNSUPPORTED_IMAGE_TYPE'
+    );
+  }
+  if (file.size <= 0 || file.size > MAX_PRODUCT_IMAGE_BYTES) {
+    throw new CatalogApiError(
+      'Image must be larger than 0 bytes and at most 2 MB.',
+      413,
+      'IMAGE_TOO_LARGE'
+    );
+  }
+
+  const response = await fetch(buildApiUrl(API_ENDPOINTS.seller.uploadProductImage), {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      Authorization: `Bearer ${token}`,
+      'Content-Type': file.type,
+    },
+    body: file,
+  });
+
+  const payload = (await response.json().catch(() => null)) as
+    | {
+        success?: boolean;
+        data?: UploadedProductImageDto;
+        error?: { code?: string; message?: string };
+      }
+    | null;
+
+  if (!response.ok || !payload?.data) {
+    throw new CatalogApiError(
+      payload?.error?.message ?? `Upload failed with status ${response.status}`,
+      response.status,
+      payload?.error?.code ?? 'UPLOAD_FAILED'
+    );
+  }
+
+  return payload.data;
 }
 
 export function fetchSellerOrders(token: string): Promise<SellerOrderDto[]> {

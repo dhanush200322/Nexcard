@@ -943,6 +943,106 @@
       }
     },
     {
+      "name": "Seller - Reject Unsupported Image Upload (415)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 415', function () { pm.response.to.have.status(415); });",
+              "pm.test('UNSUPPORTED_IMAGE_TYPE returned', function () { pm.expect(pm.response.json().error.code).to.eql('UNSUPPORTED_IMAGE_TYPE'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "image/svg+xml" },
+          { "key": "Authorization", "value": "Bearer {{authToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "<svg><script>alert(1)</script></svg>" },
+        "url": "{{baseUrl}}/seller/uploads/product-image"
+      }
+    },
+    {
+      "name": "Seller - Reject Spoofed Image Payload (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });",
+              "pm.test('INVALID_IMAGE_FILE returned', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_IMAGE_FILE'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "image/png" },
+          { "key": "Authorization", "value": "Bearer {{authToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "spoofed-non-png-bytes" },
+        "url": "{{baseUrl}}/seller/uploads/product-image"
+      }
+    },
+    {
+      "name": "Seller - Reject Unsafe Product Image URL (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });",
+              "pm.test('VALIDATION_ERROR returned', function () { pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{authToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"imageUrl\":\"javascript:alert(1)\"}" },
+        "url": "{{baseUrl}}/seller/products/{{sellerProductId}}"
+      }
+    },
+    {
+      "name": "Seller - Update Own Product Details & Media (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Price and imageUrl updated', function () {",
+              "  const data = pm.response.json().data;",
+              "  pm.expect(data.priceUsd).to.eql(135);",
+              "  pm.expect(data.imageUrl).to.eql('/images/products/prod-01-headphones.png');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{authToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"priceUsd\":135,\"description\":\"Updated acoustic studio panel\",\"imageUrl\":\"/images/products/prod-01-headphones.png\",\"galleryUrls\":[\"/images/products/prod-01-headphones.png\"]}" },
+        "url": "{{baseUrl}}/seller/products/{{sellerProductId}}"
+      }
+    },
+    {
       "name": "Seller - Register Second Seller for Isolation Test (201)",
       "event": [
         {

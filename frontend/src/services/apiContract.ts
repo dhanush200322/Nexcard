@@ -28,6 +28,21 @@ export function buildApiUrl(endpointPath: string): string {
   return `${base}${endpointPath}`;
 }
 
+export function resolveMediaUrl(url?: string): string | undefined {
+  if (!url) return undefined;
+  const trimmed = url.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith('/uploads/')) {
+    try {
+      const origin = new URL(getApiBaseUrl()).origin;
+      return `${origin}${trimmed}`;
+    } catch {
+      return trimmed;
+    }
+  }
+  return trimmed;
+}
+
 export function isLiveCatalogEnabled(): boolean {
   return (
     import.meta.env.MODE !== 'test' &&
@@ -57,6 +72,7 @@ export const API_ENDPOINTS = {
   },
   seller: {
     products: '/api/v1/seller/products',
+    uploadProductImage: '/api/v1/seller/uploads/product-image',
   },
   admin: {
     moderateProductStatus: (id: string) => `/api/v1/admin/products/${id}/status`,
