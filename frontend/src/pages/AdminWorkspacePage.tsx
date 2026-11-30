@@ -2,20 +2,49 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { StorefrontShell } from '../components/layout/StorefrontShell';
 import { EmptyState, ErrorBanner, LoadingSkeletonGrid } from '../components/states/SystemStates';
-import { Badge, Button, Card, Input, Modal } from '../components/ui';
+import { Badge, Button, Card, Input, Modal, Pagination, Select } from '../components/ui';
 import { useMarketplace } from '../context/useMarketplace';
 import {
+  fetchAdminOrderById,
+  fetchAdminOrders,
   fetchAdminOverview,
   fetchAdminProducts,
+  fetchAdminUsers,
   fetchAuditLogs,
   fetchSellerApplications,
   moderateAdminProductStatus,
   reviewSellerApplication,
+  updateAdminUserStatus,
   type AdminApplicationDto,
+  type AdminOrderDto,
   type AdminOverviewDto,
+  type AdminUserDto,
   type AuditLogDto,
   type SellerProductDto,
 } from '../services/sellerAdminApi';
+import './AdminWorkspacePage.css';
+
+const USER_ROLE_OPTIONS = [
+  { value: 'all', label: 'All roles' },
+  { value: 'customer', label: 'Customer' },
+  { value: 'seller_pending', label: 'Pending Seller' },
+  { value: 'seller_approved', label: 'Approved Seller' },
+  { value: 'admin', label: 'Admin' },
+];
+
+const USER_STATUS_OPTIONS = [
+  { value: 'all', label: 'All statuses' },
+  { value: 'active', label: 'Active' },
+  { value: 'disabled', label: 'Disabled' },
+];
+
+const ORDER_STATUS_OPTIONS = [
+  { value: 'all', label: 'All statuses' },
+  { value: 'Placed', label: 'Placed' },
+  { value: 'Confirmed', label: 'Confirmed' },
+  { value: 'Shipped', label: 'Shipped' },
+  { value: 'Delivered', label: 'Delivered' },
+];
 
 export function AdminWorkspacePage() {
   const navigate = useNavigate();
@@ -29,6 +58,32 @@ export function AdminWorkspacePage() {
   const [auditLogs, setAuditLogs] = useState<AuditLogDto[]>([]);
   const [rejectTarget, setRejectTarget] = useState<AdminApplicationDto | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
+
+  // User management state
+  const [users, setUsers] = useState<AdminUserDto[]>([]);
+  const [usersPage, setUsersPage] = useState(1);
+  const [usersTotalPages, setUsersTotalPages] = useState(1);
+  const [usersTotal, setUsersTotal] = useState(0);
+  const [userSearch, setUserSearch] = useState('');
+  const [userRoleFilter, setUserRoleFilter] = useState('all');
+  const [userStatusFilter, setUserStatusFilter] = useState('all');
+  const [usersLoading, setUsersLoading] = useState(false);
+  const [usersError, setUsersError] = useState<string | null>(null);
+  const [confirmUserTarget, setConfirmUserTarget] = useState<AdminUserDto | null>(null);
+  const [updatingUserStatus, setUpdatingUserStatus] = useState(false);
+
+  // Order oversight state
+  const [adminOrders, setAdminOrders] = useState<AdminOrderDto[]>([]);
+  const [ordersPage, setOrdersPage] = useState(1);
+  const [ordersTotalPages, setOrdersTotalPages] = useState(1);
+  const [ordersTotal, setOrdersTotal] = useState(0);
+  const [orderStatusFilter, setOrderStatusFilter] = useState('all');
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState<string | null>(null);
+  const [orderDetailOpen, setOrderDetailOpen] = useState(false);
+  const [orderDetailLoading, setOrderDetailLoading] = useState(false);
+  const [orderDetailError, setOrderDetailError] = useState<string | null>(null);
+  const [selectedOrderDetail, setSelectedOrderDetail] = useState<AdminOrderDto | null>(null);
 
   const isAdmin = Boolean(authToken && session.role === 'admin');
 
@@ -57,9 +112,59 @@ export function AdminWorkspacePage() {
     }
   }, [authToken, session.role]);
 
+  const loadUsers = useCallback(async () => {
+    if (!authToken || session.role !== 'admin') return;
+    setUsersLoading(true);
+    setUsersError(null);
+    try {
+      const res = await fetchAdminUsers(authToken, {
+        page: usersPage,
+        limit: 6,
+        role: userRoleFilter,
+        status: userStatusFilter,
+        q: userSearch,
+      });
+      setUsers(res.items);
+      setUsersTotalPages(res.pagination.totalPages);
+      setUsersTotal(res.pagination.total);
+    } catch (err) {
+      setUsersError(err instanceof Error ? err.message : 'Failed to load users');
+    } finally {
+      setUsersLoading(false);
+    }
+  }, [authToken, session.role, usersPage, userRoleFilter, userStatusFilter, userSearch]);
+
+  const loadAdminOrders = useCallback(async () => {
+    if (!authToken || session.role !== 'admin') return;
+    setOrdersLoading(true);
+    setOrdersError(null);
+    try {
+      const res = await fetchAdminOrders(authToken, {
+        page: ordersPage,
+        limit: 6,
+        status: orderStatusFilter,
+      });
+      setAdminOrders(res.items);
+      setOrdersTotalPages(res.pagination.totalPages);
+      setOrdersTotal(res.pagination.total);
+    } catch (err) {
+      setOrdersError(err instanceof Error ? err.message : 'Failed to load orders');
+    } finally {
+      setOrdersLoading(false);
+    }
+  }, [authToken, session.role, ordersPage, orderStatusFilter]);
+
   useEffect(() => {
     void loadAdminData();
   }, [loadAdminData]);
+
+  useEffect(() => {
+    void loadUsers();
+  }, [loadUsers]);
+
+  useEffect(() => {
+    void loadAdminOrders();
+  }, [loadAdminOrders]);
 
   async function handleReviewApplication(
     id: string,
@@ -79,7 +184,7 @@ export function AdminWorkspacePage() {
       pushToast({ variant: 'success', title: `Seller application ${status}` });
       setRejectTarget(null);
       setRejectionReason('');
-      await loadAdminData();
+      await Promise.all([loadAdminData(), loadUsers()]);
     } catch (err) {
       pushToast({
         variant: 'error',
@@ -107,6 +212,48 @@ export function AdminWorkspacePage() {
     }
   }
 
+  async function handleConfirmUserStatusToggle() {
+    if (!authToken || !confirmUserTarget) return;
+    const nextActive = !confirmUserTarget.isActive;
+    setUpdatingUserStatus(true);
+    try {
+      await updateAdminUserStatus(authToken, confirmUserTarget.id, nextActive);
+      pushToast({
+        variant: 'success',
+        title: nextActive ? 'Account re-enabled' : 'Account disabled',
+        message: `${confirmUserTarget.name} (${confirmUserTarget.email})`,
+      });
+      setConfirmUserTarget(null);
+      await Promise.all([loadUsers(), loadAdminData()]);
+    } catch (err) {
+      pushToast({
+        variant: 'error',
+        title: 'User status update failed',
+        message: err instanceof Error ? err.message : 'Could not update account status',
+      });
+    } finally {
+      setUpdatingUserStatus(false);
+    }
+  }
+
+  async function handleOpenOrderDetail(orderId: string) {
+    if (!authToken) return;
+    setOrderDetailOpen(true);
+    setOrderDetailLoading(true);
+    setOrderDetailError(null);
+    setSelectedOrderDetail(null);
+    try {
+      const detail = await fetchAdminOrderById(authToken, orderId);
+      setSelectedOrderDetail(detail);
+    } catch (err) {
+      setOrderDetailError(
+        err instanceof Error ? err.message : 'Could not load order details'
+      );
+    } finally {
+      setOrderDetailLoading(false);
+    }
+  }
+
   return (
     <StorefrontShell
       onSearchSubmit={(q) => navigate(q ? `/catalog?q=${encodeURIComponent(q)}` : '/catalog')}
@@ -125,7 +272,7 @@ export function AdminWorkspacePage() {
         <div>
           <h1 className="nc-catalog-title">Admin Moderation Console</h1>
           <p className="nc-catalog-count">
-            Review seller applications, moderate product statuses, and inspect protected action audit logs.
+            Manage user accounts, review seller applications, oversee demo orders, moderate products, and inspect audit logs.
           </p>
         </div>
         <Button variant="secondary" onClick={() => navigate('/')}>
@@ -136,7 +283,7 @@ export function AdminWorkspacePage() {
       {!isAdmin ? (
         <EmptyState
           title="Administrator authorization required"
-          description="Only authenticated platform administrators can access seller approval, catalog moderation, and audit logs."
+          description="Only authenticated platform administrators can access user management, seller approval, order oversight, catalog moderation, and audit logs."
           actionLabel="Return to Storefront"
           onReset={() => navigate('/')}
         />
@@ -145,52 +292,225 @@ export function AdminWorkspacePage() {
       ) : errorMsg ? (
         <ErrorBanner onRetry={() => void loadAdminData()} />
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+        <div className="nc-admin-stack">
           {overview && (
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
-                gap: '16px',
-              }}
-            >
+            <div className="nc-admin-metrics-grid">
               <Card padding="md">
-                <div style={{ fontSize: '12px', color: 'var(--nc-text-secondary)' }}>
-                  Pending Sellers
-                </div>
-                <div style={{ fontSize: '22px', fontWeight: 700, marginTop: '4px' }}>
-                  {overview.sellers.pending}
-                </div>
+                <div className="nc-admin-metric-label">Total Users</div>
+                <div className="nc-admin-metric-value">{overview.totalUsers}</div>
               </Card>
               <Card padding="md">
-                <div style={{ fontSize: '12px', color: 'var(--nc-text-secondary)' }}>
-                  Approved Sellers
-                </div>
-                <div style={{ fontSize: '22px', fontWeight: 700, marginTop: '4px' }}>
-                  {overview.sellers.approved}
-                </div>
+                <div className="nc-admin-metric-label">Demo Orders</div>
+                <div className="nc-admin-metric-value">{overview.totalOrders}</div>
               </Card>
               <Card padding="md">
-                <div style={{ fontSize: '12px', color: 'var(--nc-text-secondary)' }}>
-                  Active Products
-                </div>
-                <div style={{ fontSize: '22px', fontWeight: 700, marginTop: '4px' }}>
-                  {overview.products.active}
-                </div>
+                <div className="nc-admin-metric-label">Pending Sellers</div>
+                <div className="nc-admin-metric-value">{overview.sellers.pending}</div>
               </Card>
               <Card padding="md">
-                <div style={{ fontSize: '12px', color: 'var(--nc-text-secondary)' }}>
-                  Audit Log Entries
-                </div>
-                <div style={{ fontSize: '22px', fontWeight: 700, marginTop: '4px' }}>
-                  {overview.totalAuditLogs}
-                </div>
+                <div className="nc-admin-metric-label">Approved Sellers</div>
+                <div className="nc-admin-metric-value">{overview.sellers.approved}</div>
+              </Card>
+              <Card padding="md">
+                <div className="nc-admin-metric-label">Active Products</div>
+                <div className="nc-admin-metric-value">{overview.products.active}</div>
+              </Card>
+              <Card padding="md">
+                <div className="nc-admin-metric-label">Audit Log Entries</div>
+                <div className="nc-admin-metric-value">{overview.totalAuditLogs}</div>
               </Card>
             </div>
           )}
 
+          {/* User Management */}
           <Card padding="lg">
-            <h2 style={{ margin: '0 0 12px', fontSize: '18px' }}>
+            <div className="nc-admin-section-head">
+              <h2 className="nc-admin-section-title">User Management ({usersTotal})</h2>
+              <div className="nc-admin-filters">
+                <Input
+                  label="Search users"
+                  value={userSearch}
+                  onChange={(e) => {
+                    setUserSearch(e.target.value);
+                    setUsersPage(1);
+                  }}
+                  placeholder="Name or email"
+                />
+                <Select
+                  label="Role"
+                  value={userRoleFilter}
+                  onChange={(e) => {
+                    setUserRoleFilter(e.target.value);
+                    setUsersPage(1);
+                  }}
+                  options={USER_ROLE_OPTIONS}
+                />
+                <Select
+                  label="Account status"
+                  value={userStatusFilter}
+                  onChange={(e) => {
+                    setUserStatusFilter(e.target.value);
+                    setUsersPage(1);
+                  }}
+                  options={USER_STATUS_OPTIONS}
+                />
+              </div>
+            </div>
+
+            {usersLoading ? (
+              <p className="nc-admin-row-meta" role="status">
+                Loading user accounts...
+              </p>
+            ) : usersError ? (
+              <ErrorBanner onRetry={() => void loadUsers()} />
+            ) : users.length === 0 ? (
+              <EmptyState
+                title="No matching users found"
+                description="Adjust your search query or role/status filters to view user accounts."
+                actionLabel="Reset User Filters"
+                onReset={() => {
+                  setUserSearch('');
+                  setUserRoleFilter('all');
+                  setUserStatusFilter('all');
+                  setUsersPage(1);
+                }}
+              />
+            ) : (
+              <>
+                <div className="nc-admin-list">
+                  {users.map((usr) => {
+                    const isSelf =
+                      usr.email.toLowerCase() === session.email.toLowerCase();
+                    return (
+                      <div key={usr.id} className="nc-admin-row">
+                        <div className="nc-admin-row-main">
+                          <div className="nc-admin-row-title">
+                            {usr.name} {isSelf ? '(You)' : ''}
+                          </div>
+                          <div className="nc-admin-row-meta">
+                            {usr.email} &bull; Joined{' '}
+                            {new Date(usr.createdAt).toLocaleDateString()}
+                          </div>
+                        </div>
+                        <div className="nc-admin-row-actions">
+                          <Badge variant="neutral">{usr.role}</Badge>
+                          <Badge variant={usr.isActive ? 'success' : 'error'}>
+                            {usr.isActive ? 'Active' : 'Disabled'}
+                          </Badge>
+                          <Button
+                            size="sm"
+                            variant={usr.isActive ? 'secondary' : 'primary'}
+                            disabled={isSelf}
+                            title={
+                              isSelf
+                                ? 'Administrators cannot disable their own account'
+                                : undefined
+                            }
+                            onClick={() => setConfirmUserTarget(usr)}
+                          >
+                            {usr.isActive ? 'Disable' : 'Re-enable'}
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {usersTotalPages > 1 && (
+                  <div style={{ marginTop: '16px' }}>
+                    <Pagination
+                      currentPage={usersPage}
+                      totalPages={usersTotalPages}
+                      onPageChange={setUsersPage}
+                    />
+                  </div>
+                )}
+              </>
+            )}
+          </Card>
+
+          {/* Order Oversight */}
+          <Card padding="lg">
+            <div className="nc-admin-section-head">
+              <h2 className="nc-admin-section-title">
+                Demo Order Oversight ({ordersTotal})
+              </h2>
+              <div className="nc-admin-filters">
+                <Select
+                  label="Order status"
+                  value={orderStatusFilter}
+                  onChange={(e) => {
+                    setOrderStatusFilter(e.target.value);
+                    setOrdersPage(1);
+                  }}
+                  options={ORDER_STATUS_OPTIONS}
+                />
+              </div>
+            </div>
+
+            {ordersLoading ? (
+              <p className="nc-admin-row-meta" role="status">
+                Loading demo orders...
+              </p>
+            ) : ordersError ? (
+              <ErrorBanner onRetry={() => void loadAdminOrders()} />
+            ) : adminOrders.length === 0 ? (
+              <EmptyState
+                title="No orders found"
+                description="No demo orders match the selected status filter."
+                actionLabel="Show All Orders"
+                onReset={() => {
+                  setOrderStatusFilter('all');
+                  setOrdersPage(1);
+                }}
+              />
+            ) : (
+              <>
+                <div className="nc-admin-list">
+                  {adminOrders.map((ord) => (
+                    <div key={ord.id} className="nc-admin-row">
+                      <div className="nc-admin-row-main">
+                        <div className="nc-admin-row-title">{ord.orderNumber}</div>
+                        <div className="nc-admin-row-meta">
+                          {ord.customer.name}
+                          {ord.customer.email ? ` (${ord.customer.email})` : ''} &bull;{' '}
+                          {new Date(ord.createdAt).toLocaleDateString()} &bull;{' '}
+                          {formatPrice(ord.totalUsd)} &bull; {ord.items.length} item
+                          {ord.items.length === 1 ? '' : 's'}
+                        </div>
+                      </div>
+                      <div className="nc-admin-row-actions">
+                        <Badge variant="info">{ord.paymentMode}</Badge>
+                        <Badge variant="success" dot>
+                          {ord.status}
+                        </Badge>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => void handleOpenOrderDetail(ord.id)}
+                        >
+                          View Details
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {ordersTotalPages > 1 && (
+                  <div style={{ marginTop: '16px' }}>
+                    <Pagination
+                      currentPage={ordersPage}
+                      totalPages={ordersTotalPages}
+                      onPageChange={setOrdersPage}
+                    />
+                  </div>
+                )}
+              </>
+            )}
+          </Card>
+
+          <Card padding="lg">
+            <h2 className="nc-admin-section-title" style={{ marginBottom: '12px' }}>
               Seller Applications ({applications.length})
             </h2>
             {applications.length === 0 ? (
@@ -198,30 +518,19 @@ export function AdminWorkspacePage() {
                 No seller applications submitted yet.
               </p>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div className="nc-admin-list">
                 {applications.map((app) => (
-                  <div
-                    key={app._id}
-                    style={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: '12px',
-                      paddingBottom: '12px',
-                      borderBottom: '1px solid var(--nc-border)',
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontWeight: 600 }}>{app.storeName}</div>
-                      <div style={{ fontSize: '13px', color: 'var(--nc-text-secondary)' }}>
+                  <div key={app._id} className="nc-admin-row">
+                    <div className="nc-admin-row-main">
+                      <div className="nc-admin-row-title">{app.storeName}</div>
+                      <div className="nc-admin-row-meta">
                         {app.specialty} &bull; {app.location}
                         {typeof app.userId === 'object' && app.userId !== null
                           ? ` • ${app.userId.email}`
                           : ''}
                       </div>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div className="nc-admin-row-actions">
                       <Badge
                         variant={
                           app.status === 'approved'
@@ -262,30 +571,19 @@ export function AdminWorkspacePage() {
           </Card>
 
           <Card padding="lg">
-            <h2 style={{ margin: '0 0 12px', fontSize: '18px' }}>
+            <h2 className="nc-admin-section-title" style={{ marginBottom: '12px' }}>
               Catalog Moderation ({products.length})
             </h2>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div className="nc-admin-list">
               {products.map((prod) => (
-                <div
-                  key={prod._id}
-                  style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: '10px',
-                    paddingBottom: '10px',
-                    borderBottom: '1px solid var(--nc-border)',
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 600 }}>{prod.title}</div>
-                    <div style={{ fontSize: '13px', color: 'var(--nc-text-secondary)' }}>
+                <div key={prod._id} className="nc-admin-row">
+                  <div className="nc-admin-row-main">
+                    <div className="nc-admin-row-title">{prod.title}</div>
+                    <div className="nc-admin-row-meta">
                       {prod.sellerName} &bull; {formatPrice(prod.priceUsd)} &bull; Stock: {prod.stock}
                     </div>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <div className="nc-admin-row-actions">
                     <Badge variant={prod.status === 'active' ? 'success' : 'neutral'}>
                       {prod.status}
                     </Badge>
@@ -314,22 +612,15 @@ export function AdminWorkspacePage() {
           </Card>
 
           <Card padding="lg">
-            <h2 style={{ margin: '0 0 12px', fontSize: '18px' }}>
+            <h2 className="nc-admin-section-title" style={{ marginBottom: '12px' }}>
               Recent Audit Logs ({auditLogs.length})
             </h2>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div className="nc-admin-list">
               {auditLogs.map((log) => (
                 <div
                   key={log._id}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    flexWrap: 'wrap',
-                    gap: '8px',
-                    fontSize: '13px',
-                    paddingBottom: '8px',
-                    borderBottom: '1px solid var(--nc-border)',
-                  }}
+                  className="nc-admin-row"
+                  style={{ fontSize: '13px' }}
                 >
                   <span>
                     <strong>{log.action}</strong> &bull; {log.entityType} ({log.entityId})
@@ -345,6 +636,7 @@ export function AdminWorkspacePage() {
         </div>
       )}
 
+      {/* Reject Seller Modal */}
       <Modal
         open={Boolean(rejectTarget)}
         onClose={() => setRejectTarget(null)}
@@ -373,6 +665,133 @@ export function AdminWorkspacePage() {
             </Button>
           </div>
         </div>
+      </Modal>
+
+      {/* Confirm User Status Modal */}
+      <Modal
+        open={Boolean(confirmUserTarget)}
+        onClose={() => setConfirmUserTarget(null)}
+        title={
+          confirmUserTarget?.isActive
+            ? `Disable Account: ${confirmUserTarget.name}`
+            : `Re-enable Account: ${confirmUserTarget?.name ?? ''}`
+        }
+        footer={
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setConfirmUserTarget(null)}
+              disabled={updatingUserStatus}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              loading={updatingUserStatus}
+              onClick={() => void handleConfirmUserStatusToggle()}
+            >
+              {confirmUserTarget?.isActive ? 'Confirm Disable' : 'Confirm Re-enable'}
+            </Button>
+          </div>
+        }
+      >
+        <p style={{ margin: 0, fontSize: '14px', color: 'var(--nc-text-secondary)' }}>
+          {confirmUserTarget?.isActive
+            ? `Disabling ${confirmUserTarget.name} (${confirmUserTarget.email}) will immediately invalidate their active sessions.`
+            : `Re-enabling ${confirmUserTarget?.name} (${confirmUserTarget?.email}) will allow them to sign in again.`}
+        </p>
+      </Modal>
+
+      {/* Admin Order Detail Modal */}
+      <Modal
+        open={orderDetailOpen}
+        onClose={() => {
+          setOrderDetailOpen(false);
+          setSelectedOrderDetail(null);
+          setOrderDetailError(null);
+        }}
+        title={
+          selectedOrderDetail
+            ? `Admin Order Oversight — ${selectedOrderDetail.orderNumber}`
+            : 'Admin Order Oversight'
+        }
+        footer={
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setOrderDetailOpen(false);
+              setSelectedOrderDetail(null);
+              setOrderDetailError(null);
+            }}
+          >
+            Close
+          </Button>
+        }
+      >
+        {orderDetailLoading ? (
+          <p className="nc-admin-row-meta" role="status">
+            Loading order details...
+          </p>
+        ) : orderDetailError ? (
+          <p className="nc-admin-row-meta" role="alert" style={{ color: 'var(--nc-error)' }}>
+            {orderDetailError}
+          </p>
+        ) : selectedOrderDetail ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div className="nc-admin-row-actions">
+              <Badge variant="info">{selectedOrderDetail.paymentMode}</Badge>
+              <Badge variant="success" dot>
+                Overall: {selectedOrderDetail.status}
+              </Badge>
+            </div>
+            <div className="nc-admin-detail-grid">
+              <div>
+                <span className="nc-admin-detail-label">Customer</span>
+                <strong>{selectedOrderDetail.customer.name}</strong>
+                {selectedOrderDetail.customer.email && (
+                  <div className="nc-admin-row-meta">{selectedOrderDetail.customer.email}</div>
+                )}
+              </div>
+              <div>
+                <span className="nc-admin-detail-label">Destination</span>
+                <strong>
+                  {selectedOrderDetail.shippingDestination.city},{' '}
+                  {selectedOrderDetail.shippingDestination.country}
+                </strong>
+                <div className="nc-admin-row-meta">
+                  {new Date(selectedOrderDetail.createdAt).toLocaleString()}
+                </div>
+              </div>
+            </div>
+            <ul className="nc-admin-detail-items">
+              {selectedOrderDetail.items.map((item) => (
+                <li
+                  key={`${item.productId}-${item.variant ?? 'default'}`}
+                  className="nc-admin-detail-item"
+                >
+                  <div>
+                    <strong>{item.title}</strong>
+                    <div className="nc-admin-row-meta">
+                      {item.sellerName} &bull; Qty {item.quantity}
+                      {item.variant ? ` • ${item.variant}` : ''}
+                    </div>
+                  </div>
+                  <div className="nc-admin-row-actions">
+                    <Badge variant="neutral">Line: {item.lineStatus}</Badge>
+                    <strong>{formatPrice(item.unitPriceUsd * item.quantity)}</strong>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
+              <span>Total ({selectedOrderDetail.currency})</span>
+              <span>{formatPrice(selectedOrderDetail.totalUsd)}</span>
+            </div>
+          </div>
+        ) : null}
       </Modal>
     </StorefrontShell>
   );

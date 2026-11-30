@@ -1331,6 +1331,99 @@
       }
     },
     {
+      "name": "Admin - Non-Admin Denied Users (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 403', function () { pm.response.to.have.status(403); });",
+              "pm.test('FORBIDDEN returned', function () { pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+        "url": "{{baseUrl}}/admin/users"
+      }
+    },
+    {
+      "name": "Admin - List Users Paginated (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Users returned without passwordHash', function () {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.data).to.be.an('array').that.is.not.empty;",
+              "  pm.expect(json.data[0]).to.not.have.property('passwordHash');",
+              "  pm.expect(json.pagination).to.have.property('totalPages');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/admin/users?page=1&limit=10"
+      }
+    },
+    {
+      "name": "Admin - List Orders Paginated (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Orders list includes pagination', function () {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.data).to.be.an('array');",
+              "  pm.expect(json.pagination).to.have.property('total');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/admin/orders?page=1&limit=10"
+      }
+    },
+    {
+      "name": "Admin - Get Order Detail (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Order detail returned for createdOrderId', function () {",
+              "  const data = pm.response.json().data;",
+              "  pm.expect(data.id).to.eql(pm.environment.get('createdOrderId'));",
+              "  pm.expect(data.paymentMode).to.eql('DEMO_UNPAID');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/admin/orders/{{createdOrderId}}"
+      }
+    },
+    {
       "name": "Auth - Logout Invalidates Token (200 + 401)",
       "event": [
         {

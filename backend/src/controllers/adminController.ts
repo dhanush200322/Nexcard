@@ -277,6 +277,309 @@ export async function moderateProductStatus(
   }
 }
 
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export async function listAdminUsers(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const {
+      page = 1,
+      limit = 10,
+      role,
+      status,
+      q,
+    } = req.query as unknown as {
+      page?: number;
+      limit?: number;
+      role?: 'all' | 'customer' | 'seller_pending' | 'seller_approved' | 'admin';
+      status?: 'all' | 'active' | 'disabled';
+      q?: string;
+    };
+
+    const filter: Record<string, unknown> = {};
+    if (role && role !== 'all') {
+      filter.role = role;
+    }
+    if (status === 'active') {
+      filter.isActive = true;
+    } else if (status === 'disabled') {
+      filter.isActive = false;
+    }
+    if (q && q.trim().length > 0) {
+      const pattern = new RegExp(escapeRegex(q.trim()), 'i');
+      filter.$or = [{ name: pattern }, { email: pattern }];
+    }
+
+    const skip = (page - 1) * limit;
+    const [users, total] = await Promise.all([
+      User.find(filter)
+        .select('name email role isActive createdAt updatedAt')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      User.countDocuments(filter),
+    ]);
+
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+
+    res.status(200).json({
+      success: true,
+      data: users.map((u) => ({
+        id: String(u._id),
+        name: u.name,
+        email: u.email,
+        role: u.role,
+        isActive: u.isActive,
+        createdAt: u.createdAt,
+        updatedAt: u.updatedAt,
+      })),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateAdminUserStatus(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const adminUser = req.user!;
+    const id = String(req.params.id ?? '').trim();
+    if (!mongoose.isValidObjectId(id)) {
+      throw new AppError(400, 'Invalid user identifier format', 'INVALID_ID');
+    }
+
+    const { isActive } = req.body as { isActive: boolean };
+
+    if (id === adminUser.id && !isActive) {
+      throw new AppError(
+        400,
+        'Administrators cannot disable their own account',
+        'SELF_DISABLE_FORBIDDEN'
+      );
+    }
+
+    const target = await User.findById(id);
+    if (!target) {
+      throw new AppError(404, 'User not found', 'USER_NOT_FOUND');
+    }
+
+    const previousActive = target.isActive;
+    target.isActive = isActive;
+    if (!isActive) {
+      target.tokenVersion = (target.tokenVersion ?? 0) + 1;
+    }
+    await target.save();
+
+    await recordAuditLog({
+      actor: adminUser,
+      action: isActive ? 'ADMIN_USER_ENABLED' : 'ADMIN_USER_DISABLED',
+      entityType: 'User',
+      entityId: String(target._id),
+      metadata: {
+        targetEmail: target.email,
+        previousActive,
+        newActive: isActive,
+      },
+    });
+
+    res.status(200).json({
+      success: true,
+      data: {
+        id: String(target._id),
+        name: target.name,
+        email: target.email,
+        role: target.role,
+        isActive: target.isActive,
+        createdAt: target.createdAt,
+        updatedAt: target.updatedAt,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function listAdminOrders(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const {
+      page = 1,
+      limit = 10,
+      status,
+    } = req.query as unknown as {
+      page?: number;
+      limit?: number;
+      status?: 'all' | 'Placed' | 'Confirmed' | 'Shipped' | 'Delivered';
+    };
+
+    const filter: Record<string, unknown> = {};
+    if (status && status !== 'all') {
+      filter.status = status;
+    }
+
+    const skip = (page - 1) * limit;
+    const [orders, total] = await Promise.all([
+      Order.find(filter)
+        .populate('userId', 'name email')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      Order.countDocuments(filter),
+    ]);
+
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+
+    res.status(200).json({
+      success: true,
+      data: orders.map((order) => {
+        const customer = order.userId as unknown as {
+          _id?: unknown;
+          name?: string;
+          email?: string;
+        } | null;
+
+        return {
+          id: String(order._id),
+          orderNumber: order.orderNumber,
+          createdAt: order.createdAt,
+          status: order.status,
+          paymentMode: order.paymentMode,
+          currency: order.currency,
+          subtotalUsd: order.subtotalUsd,
+          shippingUsd: order.shippingUsd,
+          totalUsd: order.totalUsd,
+          customer: customer && typeof customer === 'object'
+            ? {
+                id: String(customer._id ?? ''),
+                name: customer.name ?? order.shippingAddress.fullName,
+                email: customer.email ?? '',
+              }
+            : {
+                id: String(order.userId ?? ''),
+                name: order.shippingAddress.fullName,
+                email: '',
+              },
+          shippingDestination: {
+            fullName: order.shippingAddress.fullName,
+            city: order.shippingAddress.city,
+            country: order.shippingAddress.country,
+          },
+          items: order.items.map((item) => ({
+            productId: String(item.productId),
+            slug: item.slug,
+            title: item.title,
+            sellerName: item.sellerName,
+            unitPriceUsd: item.unitPriceUsd,
+            quantity: item.quantity,
+            lineStatus: item.lineStatus ?? order.status,
+            variant: item.variant,
+            imageUrl: item.imageUrl,
+          })),
+        };
+      }),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getAdminOrderById(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const id = String(req.params.id ?? '').trim();
+    if (!mongoose.isValidObjectId(id)) {
+      throw new AppError(400, 'Invalid order identifier format', 'INVALID_ID');
+    }
+
+    const order = await Order.findById(id).populate('userId', 'name email').lean();
+    if (!order) {
+      throw new AppError(404, 'Order not found', 'ORDER_NOT_FOUND');
+    }
+
+    const customer = order.userId as unknown as {
+      _id?: unknown;
+      name?: string;
+      email?: string;
+    } | null;
+
+    res.status(200).json({
+      success: true,
+      data: {
+        id: String(order._id),
+        orderNumber: order.orderNumber,
+        createdAt: order.createdAt,
+        status: order.status,
+        paymentMode: order.paymentMode,
+        currency: order.currency,
+        subtotalUsd: order.subtotalUsd,
+        shippingUsd: order.shippingUsd,
+        totalUsd: order.totalUsd,
+        customer: customer && typeof customer === 'object'
+          ? {
+              id: String(customer._id ?? ''),
+              name: customer.name ?? order.shippingAddress.fullName,
+              email: customer.email ?? '',
+            }
+          : {
+              id: String(order.userId ?? ''),
+              name: order.shippingAddress.fullName,
+              email: '',
+            },
+        shippingDestination: {
+          fullName: order.shippingAddress.fullName,
+          city: order.shippingAddress.city,
+          country: order.shippingAddress.country,
+        },
+        items: order.items.map((item) => ({
+          productId: String(item.productId),
+          slug: item.slug,
+          title: item.title,
+          sellerName: item.sellerName,
+          unitPriceUsd: item.unitPriceUsd,
+          quantity: item.quantity,
+          lineStatus: item.lineStatus ?? order.status,
+          variant: item.variant,
+          imageUrl: item.imageUrl,
+        })),
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function listAuditLogs(
   req: Request,
   res: Response,

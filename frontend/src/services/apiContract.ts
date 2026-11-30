@@ -87,5 +87,9 @@ export const API_ENDPOINTS = {
   },
   admin: {
     moderateProductStatus: (id: string) => `/api/v1/admin/products/${id}/status`,
+    users: '/api/v1/admin/users',
+    userStatus: (id: string) => `/api/v1/admin/users/${encodeURIComponent(id)}/status`,
+    orders: '/api/v1/admin/orders',
+    orderDetail: (id: string) => `/api/v1/admin/orders/${encodeURIComponent(id)}`,
   },
 } as const;

@@ -1,13 +1,17 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import {
+  getAdminOrderById,
   getAdminOverview,
   getSellerApplicationById,
+  listAdminOrders,
   listAdminProducts,
+  listAdminUsers,
   listAuditLogs,
   listSellerApplications,
   moderateProductStatus,
   reviewSellerApplication,
+  updateAdminUserStatus,
 } from '../controllers/adminController.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { validateRequest } from '../middleware/validate.js';
@@ -53,6 +57,32 @@ const idParamSchema = z.object({
   id: z.string().trim().min(1).max(120),
 });
 
+const listUsersQuerySchema = z
+  .object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(50).default(10),
+    role: z
+      .enum(['all', 'customer', 'seller_pending', 'seller_approved', 'admin'])
+      .optional(),
+    status: z.enum(['all', 'active', 'disabled']).optional(),
+    q: z.string().trim().max(80).optional(),
+  })
+  .strict();
+
+const updateUserStatusBodySchema = z
+  .object({
+    isActive: z.boolean(),
+  })
+  .strict();
+
+const listAdminOrdersQuerySchema = z
+  .object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(50).default(10),
+    status: z.enum(['all', 'Placed', 'Confirmed', 'Shipped', 'Delivered']).optional(),
+  })
+  .strict();
+
 adminRouter.use('/admin', requireAuth, requireRole('admin'));
 
 adminRouter.get('/admin/overview', getAdminOverview);
@@ -85,4 +115,24 @@ adminRouter.get(
   '/admin/audit-logs',
   validateRequest({ query: auditLogsQuerySchema }),
   listAuditLogs
+);
+adminRouter.get(
+  '/admin/users',
+  validateRequest({ query: listUsersQuerySchema }),
+  listAdminUsers
+);
+adminRouter.patch(
+  '/admin/users/:id/status',
+  validateRequest({ params: idParamSchema, body: updateUserStatusBodySchema }),
+  updateAdminUserStatus
+);
+adminRouter.get(
+  '/admin/orders',
+  validateRequest({ query: listAdminOrdersQuerySchema }),
+  listAdminOrders
+);
+adminRouter.get(
+  '/admin/orders/:id',
+  validateRequest({ params: idParamSchema }),
+  getAdminOrderById
 );

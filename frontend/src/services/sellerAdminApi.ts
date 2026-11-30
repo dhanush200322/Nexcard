@@ -1,5 +1,5 @@
 import { API_ENDPOINTS, buildApiUrl } from './apiContract';
-import { CatalogApiError } from './catalogApi';
+import { CatalogApiError, type PaginationMeta } from './catalogApi';
 
 export interface SellerProfileDto {
   _id: string;
@@ -109,6 +109,91 @@ export interface AuditLogDto {
   entityId: string;
   metadata?: Record<string, unknown>;
   createdAt: string;
+}
+
+export interface AdminUserDto {
+  id: string;
+  name: string;
+  email: string;
+  role: 'customer' | 'seller_pending' | 'seller_approved' | 'admin';
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminOrderLineDto {
+  productId: string;
+  slug: string;
+  title: string;
+  sellerName: string;
+  unitPriceUsd: number;
+  quantity: number;
+  lineStatus: 'Placed' | 'Confirmed' | 'Shipped' | 'Delivered';
+  variant?: string;
+  imageUrl?: string;
+}
+
+export interface AdminOrderDto {
+  id: string;
+  orderNumber: string;
+  createdAt: string;
+  status: 'Placed' | 'Confirmed' | 'Shipped' | 'Delivered';
+  paymentMode: 'DEMO_UNPAID';
+  currency: string;
+  subtotalUsd: number;
+  shippingUsd: number;
+  totalUsd: number;
+  customer: { id: string; name: string; email: string };
+  shippingDestination: { fullName: string; city: string; country: string };
+  items: AdminOrderLineDto[];
+}
+
+export interface AdminUsersPageDto {
+  items: AdminUserDto[];
+  pagination: PaginationMeta;
+}
+
+export interface AdminOrdersPageDto {
+  items: AdminOrderDto[];
+  pagination: PaginationMeta;
+}
+
+async function requestAuthEnvelope<T>(
+  endpointPath: string,
+  token: string,
+  options: RequestInit = {}
+): Promise<{ data: T; pagination?: PaginationMeta }> {
+  const response = await fetch(buildApiUrl(endpointPath), {
+    ...options,
+    headers: {
+      Accept: 'application/json',
+      Authorization: `Bearer ${token}`,
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...options.headers,
+    },
+  });
+
+  const payload = (await response.json().catch(() => null)) as
+    | {
+        success?: boolean;
+        data?: T;
+        pagination?: PaginationMeta;
+        error?: { code?: string; message?: string };
+      }
+    | null;
+
+  if (!response.ok) {
+    throw new CatalogApiError(
+      payload?.error?.message ?? `Request failed with status ${response.status}`,
+      response.status,
+      payload?.error?.code ?? 'HTTP_ERROR'
+    );
+  }
+
+  return {
+    data: (payload?.data ?? payload) as T,
+    pagination: payload?.pagination,
+  };
 }
 
 async function requestAuthJson<T>(
@@ -343,4 +428,81 @@ export function moderateAdminProductStatus(
 
 export function fetchAuditLogs(token: string): Promise<AuditLogDto[]> {
   return requestAuthJson<AuditLogDto[]>('/api/v1/admin/audit-logs?limit=25', token);
+}
+
+export async function fetchAdminUsers(
+  token: string,
+  params: {
+    page?: number;
+    limit?: number;
+    role?: string;
+    status?: string;
+    q?: string;
+  } = {}
+): Promise<AdminUsersPageDto> {
+  const search = new URLSearchParams();
+  if (params.page) search.set('page', String(params.page));
+  if (params.limit) search.set('limit', String(params.limit));
+  if (params.role && params.role !== 'all') search.set('role', params.role);
+  if (params.status && params.status !== 'all') search.set('status', params.status);
+  if (params.q && params.q.trim()) search.set('q', params.q.trim());
+  const qs = search.toString();
+  const path = qs ? `${API_ENDPOINTS.admin.users}?${qs}` : API_ENDPOINTS.admin.users;
+
+  const res = await requestAuthEnvelope<AdminUserDto[]>(path, token);
+  return {
+    items: res.data ?? [],
+    pagination: res.pagination ?? {
+      page: params.page ?? 1,
+      limit: params.limit ?? 10,
+      total: res.data?.length ?? 0,
+      totalPages: 1,
+      hasNextPage: false,
+      hasPrevPage: false,
+    },
+  };
+}
+
+export function updateAdminUserStatus(
+  token: string,
+  id: string,
+  isActive: boolean
+): Promise<AdminUserDto> {
+  return requestAuthJson<AdminUserDto>(API_ENDPOINTS.admin.userStatus(id), token, {
+    method: 'PATCH',
+    body: JSON.stringify({ isActive }),
+  });
+}
+
+export async function fetchAdminOrders(
+  token: string,
+  params: {
+    page?: number;
+    limit?: number;
+    status?: string;
+  } = {}
+): Promise<AdminOrdersPageDto> {
+  const search = new URLSearchParams();
+  if (params.page) search.set('page', String(params.page));
+  if (params.limit) search.set('limit', String(params.limit));
+  if (params.status && params.status !== 'all') search.set('status', params.status);
+  const qs = search.toString();
+  const path = qs ? `${API_ENDPOINTS.admin.orders}?${qs}` : API_ENDPOINTS.admin.orders;
+
+  const res = await requestAuthEnvelope<AdminOrderDto[]>(path, token);
+  return {
+    items: res.data ?? [],
+    pagination: res.pagination ?? {
+      page: params.page ?? 1,
+      limit: params.limit ?? 10,
+      total: res.data?.length ?? 0,
+      totalPages: 1,
+      hasNextPage: false,
+      hasPrevPage: false,
+    },
+  };
+}
+
+export function fetchAdminOrderById(token: string, id: string): Promise<AdminOrderDto> {
+  return requestAuthJson<AdminOrderDto>(API_ENDPOINTS.admin.orderDetail(id), token);
 }
