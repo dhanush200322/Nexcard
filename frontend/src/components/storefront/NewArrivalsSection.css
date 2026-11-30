@@ -1,0 +1,4 @@
+.nc-arrivals-band {
+  padding-top: var(--nc-space-8);
+  border-top: 1px solid var(--nc-border);
+}

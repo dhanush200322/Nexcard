@@ -1,0 +1,31 @@
+/* NexCart Design Tokens v1.3 — exact approved tokens */
+:root {
+  --nc-brand-primary: #263B35;
+  --nc-brand-primary-hover: #1E302B;
+  --nc-brand-soft: #E9EFEC;
+  --nc-page-bg: #F7F8F6;
+  --nc-surface: #FFFFFF;
+  --nc-border: #E5E8E4;
+  --nc-text-primary: #252B28;
+  --nc-text-secondary: #68716B;
+  --nc-text-muted: #929A94;
+  --nc-success: #367A57;
+  --nc-warning: #A87528;
+  --nc-error: #B94A48;
+  --nc-info: #47769B;
+  --nc-font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --nc-space-1: 4px;
+  --nc-space-2: 8px;
+  --nc-space-3: 12px;
+  --nc-space-4: 16px;
+  --nc-space-5: 20px;
+  --nc-space-6: 24px;
+  --nc-space-8: 32px;
+  --nc-space-10: 40px;
+  --nc-radius-sm: 6px;
+  --nc-radius-md: 10px;
+  --nc-radius-lg: 14px;
+  --nc-shadow-card: 0 1px 3px rgba(37, 43, 40, 0.06);
+  --nc-motion-fast: 140ms;
+  --nc-motion-standard: 200ms;
+}

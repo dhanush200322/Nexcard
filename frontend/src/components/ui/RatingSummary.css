@@ -1,0 +1,21 @@
+.nc-ui-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.nc-ui-rating-star {
+  color: var(--nc-warning);
+  fill: var(--nc-warning);
+}
+
+.nc-ui-rating-score {
+  font-weight: 600;
+  color: var(--nc-text-primary);
+}
+
+.nc-ui-rating-count {
+  color: var(--nc-text-secondary);
+}

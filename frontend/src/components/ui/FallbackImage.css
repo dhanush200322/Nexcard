@@ -1,0 +1,41 @@
+.nc-fallback-wrap {
+  width: 100%;
+}
+
+.nc-image-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background-color: var(--nc-page-bg);
+  border: 1px solid var(--nc-border);
+  border-radius: var(--nc-radius-md);
+  overflow: hidden;
+}
+
+.nc-image-frame.is-compact {
+  width: 96px;
+  height: 96px;
+  aspect-ratio: 1 / 1;
+  flex-shrink: 0;
+}
+
+.nc-image-el {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform var(--nc-motion-standard) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nc-image-tag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background-color: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--nc-border);
+  border-radius: var(--nc-radius-sm);
+  padding: 2px var(--nc-space-2);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--nc-brand-primary);
+}

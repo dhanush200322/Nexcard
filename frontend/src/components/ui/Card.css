@@ -1,0 +1,34 @@
+.nc-ui-card {
+  background-color: var(--nc-surface);
+  border: 1px solid var(--nc-border);
+  border-radius: var(--nc-radius-lg);
+  box-shadow: var(--nc-shadow-card);
+}
+
+.nc-ui-card--p-none {
+  padding: 0;
+}
+
+.nc-ui-card--p-sm {
+  padding: var(--nc-space-4);
+}
+
+.nc-ui-card--p-md {
+  padding: var(--nc-space-6);
+}
+
+.nc-ui-card--p-lg {
+  padding: var(--nc-space-8);
+}
+
+.nc-ui-card--interactive {
+  transition:
+    border-color var(--nc-motion-fast) ease,
+    transform var(--nc-motion-standard) ease,
+    box-shadow var(--nc-motion-standard) ease;
+}
+
+.nc-ui-card--interactive:hover {
+  border-color: var(--nc-brand-primary);
+  box-shadow: 0 4px 12px rgba(37, 43, 40, 0.08);
+}

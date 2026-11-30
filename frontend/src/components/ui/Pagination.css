@@ -1,0 +1,52 @@
+.nc-ui-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--nc-space-2);
+  flex-wrap: wrap;
+}
+
+.nc-ui-page-numbers {
+  display: flex;
+  align-items: center;
+  gap: var(--nc-space-1);
+}
+
+.nc-ui-page-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--nc-space-1);
+  min-width: 36px;
+  height: 36px;
+  padding-inline: var(--nc-space-3);
+  border-radius: var(--nc-radius-sm);
+  border: 1px solid var(--nc-border);
+  background-color: var(--nc-surface);
+  color: var(--nc-text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--nc-motion-fast) ease,
+    border-color var(--nc-motion-fast) ease,
+    color var(--nc-motion-fast) ease;
+}
+
+.nc-ui-page-btn:hover:not(:disabled) {
+  border-color: var(--nc-brand-primary);
+  background-color: var(--nc-brand-soft);
+  color: var(--nc-brand-primary);
+}
+
+.nc-ui-page-btn.is-active {
+  background-color: var(--nc-brand-primary);
+  border-color: var(--nc-brand-primary);
+  color: var(--nc-surface);
+}
+
+.nc-ui-page-btn:disabled {
+  background-color: var(--nc-page-bg);
+  color: var(--nc-text-muted);
+  cursor: not-allowed;
+}

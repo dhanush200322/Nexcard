@@ -1,0 +1,421 @@
+import { CheckCircle2, LockKeyhole, ShieldAlert } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { StorefrontShell } from '../components/layout/StorefrontShell';
+import { EmptyState } from '../components/states/SystemStates';
+import { Badge, Button, Card, FallbackImage, Input, Select } from '../components/ui';
+import { useMarketplace } from '../context/useMarketplace';
+import { formatMoney } from '../data/mockStorefront';
+import type { DemoOrder } from '../types/marketplace';
+import './DemoCheckoutPage.css';
+
+type CheckoutStep = 'details' | 'review' | 'confirmation';
+
+interface CheckoutFormState {
+  fullName: string;
+  email: string;
+  street: string;
+  city: string;
+  postalCode: string;
+  country: string;
+}
+
+type CheckoutErrors = Partial<Record<keyof CheckoutFormState, string>>;
+
+const COUNTRY_OPTIONS = [
+  { value: 'United States', label: 'United States' },
+  { value: 'United Kingdom', label: 'United Kingdom' },
+  { value: 'Germany', label: 'Germany' },
+  { value: 'Denmark', label: 'Denmark' },
+  { value: 'Japan', label: 'Japan' },
+  { value: 'India', label: 'India' },
+];
+
+export function DemoCheckoutPage() {
+  const navigate = useNavigate();
+  const {
+    cartItems,
+    cartCount,
+    cartSubtotalUsd,
+    currency,
+    session,
+    placeDemoOrder,
+  } = useMarketplace();
+
+  const [step, setStep] = useState<CheckoutStep>('details');
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmedOrder, setConfirmedOrder] = useState<DemoOrder | null>(null);
+
+  const [form, setForm] = useState<CheckoutFormState>({
+    fullName: session.role !== 'guest' ? session.name : '',
+    email: session.email || '',
+    street: '',
+    city: '',
+    postalCode: '',
+    country: 'United States',
+  });
+  const [errors, setErrors] = useState<CheckoutErrors>({});
+
+  function updateField<K extends keyof CheckoutFormState>(key: K, value: CheckoutFormState[K]) {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    if (errors[key]) {
+      setErrors((prev) => ({ ...prev, [key]: undefined }));
+    }
+  }
+
+  function validateForm(): boolean {
+    const nextErrors: CheckoutErrors = {};
+    if (form.fullName.trim().length < 2) {
+      nextErrors.fullName = 'Enter a full name (at least 2 characters).';
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      nextErrors.email = 'Enter a valid email address for order updates.';
+    }
+    if (form.street.trim().length < 5) {
+      nextErrors.street = 'Enter a street address (at least 5 characters).';
+    }
+    if (form.city.trim().length < 2) {
+      nextErrors.city = 'Enter a valid city name.';
+    }
+    if (form.postalCode.trim().length < 3) {
+      nextErrors.postalCode = 'Enter a valid postal / ZIP code.';
+    }
+    if (!form.country.trim()) {
+      nextErrors.country = 'Select a destination country.';
+    }
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  }
+
+  function handleReviewSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (validateForm()) {
+      setStep('review');
+    }
+  }
+
+  function handlePlaceDemoOrder() {
+    if (submitting || cartItems.length === 0) return;
+    setSubmitting(true);
+    window.setTimeout(() => {
+      const order = placeDemoOrder({
+        fullName: form.fullName.trim(),
+        street: form.street.trim(),
+        city: form.city.trim(),
+        country: form.country.trim(),
+      });
+      setSubmitting(false);
+      if (order) {
+        setConfirmedOrder(order);
+        setStep('confirmation');
+      }
+    }, 200);
+  }
+
+  const activeItems = step === 'confirmation' && confirmedOrder ? confirmedOrder.items : cartItems;
+  const activeTotalUsd =
+    step === 'confirmation' && confirmedOrder ? confirmedOrder.totalUsd : cartSubtotalUsd;
+
+  return (
+    <StorefrontShell
+      onSearchSubmit={(q) => navigate(q ? `/catalog?q=${encodeURIComponent(q)}` : '/catalog')}
+      onSelectCategory={(cat) =>
+        navigate(cat === 'all' ? '/catalog' : `/catalog?category=${cat}`)
+      }
+      showCategoryNav={false}
+    >
+      <nav className="nc-breadcrumbs" aria-label="Breadcrumb">
+        <Link to="/">Home</Link>
+        <span aria-hidden="true">/</span>
+        <Link to="/cart">Demo Cart</Link>
+        <span aria-hidden="true">/</span>
+        <span>Demo Checkout</span>
+      </nav>
+
+      <header className="nc-checkout-header nc-catalog-enter">
+        <div>
+          <span className="nc-section-eyebrow">MVP Demo Checkout — No Payment Collected</span>
+          <h1 className="nc-catalog-title">
+            {step === 'details' && 'Checkout Details'}
+            {step === 'review' && 'Review Demo Order'}
+            {step === 'confirmation' && 'Demo Order Confirmed'}
+          </h1>
+          <p className="nc-catalog-count">
+            Live payment gateways remain disabled. Orders record immutable demo snapshots.
+          </p>
+        </div>
+
+        <ol className="nc-checkout-steps" aria-label="Checkout progress">
+          <li className={`nc-step-pill ${step === 'details' ? 'is-active' : 'is-complete'}`}>
+            <span>1. Details</span>
+          </li>
+          <li
+            className={`nc-step-pill ${
+              step === 'review' ? 'is-active' : step === 'confirmation' ? 'is-complete' : ''
+            }`}
+          >
+            <span>2. Review</span>
+          </li>
+          <li className={`nc-step-pill ${step === 'confirmation' ? 'is-active' : ''}`}>
+            <span>3. Confirmation</span>
+          </li>
+        </ol>
+      </header>
+
+      {step !== 'confirmation' && cartItems.length === 0 ? (
+        <EmptyState
+          title="Your Demo Cart is empty"
+          description="Add curated items before starting Demo Checkout."
+          actionLabel="Continue Shopping"
+          onReset={() => navigate('/catalog')}
+        />
+      ) : (
+        <div className="nc-checkout-layout">
+          <div className="nc-checkout-main">
+            {step === 'details' && (
+              <Card padding="lg">
+                <form className="nc-checkout-form" onSubmit={handleReviewSubmit} noValidate>
+                  <div className="nc-checkout-section-head">
+                    <h2 className="nc-summary-title">Contact &amp; Shipping Address</h2>
+                    <Badge variant="info">DEMO / UNPAID</Badge>
+                  </div>
+
+                  <div className="nc-form-grid">
+                    <Input
+                      label="Full Name"
+                      placeholder="Aarav Mehta"
+                      value={form.fullName}
+                      error={errors.fullName}
+                      onChange={(e) => updateField('fullName', e.target.value)}
+                    />
+                    <Input
+                      label="Email Address"
+                      type="email"
+                      placeholder="aarav@nexcart.demo"
+                      value={form.email}
+                      error={errors.email}
+                      onChange={(e) => updateField('email', e.target.value)}
+                    />
+                  </div>
+
+                  <Input
+                    label="Street Address"
+                    placeholder="420 Market Street, Suite 4B"
+                    value={form.street}
+                    error={errors.street}
+                    onChange={(e) => updateField('street', e.target.value)}
+                  />
+
+                  <div className="nc-form-grid nc-form-grid--3">
+                    <Input
+                      label="City"
+                      placeholder="San Francisco"
+                      value={form.city}
+                      error={errors.city}
+                      onChange={(e) => updateField('city', e.target.value)}
+                    />
+                    <Input
+                      label="Postal Code"
+                      placeholder="94105"
+                      value={form.postalCode}
+                      error={errors.postalCode}
+                      onChange={(e) => updateField('postalCode', e.target.value)}
+                    />
+                    <Select
+                      label="Country"
+                      value={form.country}
+                      options={COUNTRY_OPTIONS}
+                      error={errors.country}
+                      onChange={(e) => updateField('country', e.target.value)}
+                    />
+                  </div>
+
+                  <div className="nc-checkout-demo-box">
+                    <ShieldAlert size={16} aria-hidden="true" />
+                    <div>
+                      <strong>Payment Disabled (MVP Demo Mode)</strong>
+                      <p>
+                        No card details are collected. Submitting creates an unpaid demo order
+                        snapshot labeled <code>DEMO / UNPAID</code>.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="nc-checkout-actions">
+                    <Button variant="secondary" onClick={() => navigate('/cart')}>
+                      Back to Demo Cart
+                    </Button>
+                    <Button type="submit" variant="primary" size="lg">
+                      Review Demo Order &rarr;
+                    </Button>
+                  </div>
+                </form>
+              </Card>
+            )}
+
+            {step === 'review' && (
+              <Card padding="lg" className="nc-review-card">
+                <div className="nc-checkout-section-head">
+                  <h2 className="nc-summary-title">Final Order Review</h2>
+                  <Badge variant="info">DEMO / UNPAID</Badge>
+                </div>
+
+                <div className="nc-review-address-box">
+                  <div>
+                    <span className="nc-pdp-seller-eyebrow">SHIPPING TO</span>
+                    <p className="nc-review-name">
+                      {form.fullName} &bull; {form.email}
+                    </p>
+                    <p className="nc-review-address">
+                      {form.street}, {form.city} {form.postalCode}, {form.country}
+                    </p>
+                  </div>
+                  <Button variant="secondary" size="sm" onClick={() => setStep('details')}>
+                    Edit Details
+                  </Button>
+                </div>
+
+                <ul className="nc-review-items">
+                  {cartItems.map((item) => (
+                    <li
+                      key={`${item.productId}-${item.variant ?? 'default'}`}
+                      className="nc-review-item-row"
+                    >
+                      <FallbackImage src={item.imageUrl} alt={item.title} compact />
+                      <div className="nc-order-item-info">
+                        <strong>{item.title}</strong>
+                        <span>
+                          {item.sellerName} &bull; Qty {item.quantity}
+                          {item.variant ? ` • ${item.variant}` : ''}
+                        </span>
+                      </div>
+                      <strong>
+                        {formatMoney(item.unitPriceUsd * item.quantity, currency)}
+                      </strong>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="nc-checkout-demo-box">
+                  <LockKeyhole size={16} aria-hidden="true" />
+                  <div>
+                    <strong>Duplicate-Submit Guard Active</strong>
+                    <p>
+                      Placing this order records an immutable purchase-time snapshot in demo
+                      order history with zero charge.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="nc-checkout-actions">
+                  <Button variant="secondary" onClick={() => setStep('details')}>
+                    &larr; Edit Shipping
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    loading={submitting}
+                    onClick={handlePlaceDemoOrder}
+                  >
+                    {submitting ? 'Placing Demo Order...' : 'Place Demo Order (Unpaid)'}
+                  </Button>
+                </div>
+              </Card>
+            )}
+
+            {step === 'confirmation' && confirmedOrder && (
+              <Card padding="lg" className="nc-confirm-card">
+                <div className="nc-confirm-banner" role="status" aria-live="polite">
+                  <span className="nc-confirm-icon" aria-hidden="true">
+                    <CheckCircle2 size={24} />
+                  </span>
+                  <div>
+                    <div className="nc-confirm-badges">
+                      <Badge variant="success" dot>
+                        Order Placed
+                      </Badge>
+                      <Badge variant="info">DEMO / UNPAID</Badge>
+                    </div>
+                    <h2 className="nc-confirm-title">
+                      Thank you — Demo Order {confirmedOrder.orderNumber} is recorded
+                    </h2>
+                    <p className="nc-confirm-copy">
+                      Saved as an immutable snapshot for {confirmedOrder.shippingAddress.fullName} (
+                      {confirmedOrder.shippingAddress.city},{' '}
+                      {confirmedOrder.shippingAddress.country}). No live payment was charged.
+                    </p>
+                  </div>
+                </div>
+
+                <ul className="nc-review-items">
+                  {confirmedOrder.items.map((item) => (
+                    <li key={item.productId} className="nc-review-item-row">
+                      <FallbackImage src={item.imageUrl} alt={item.title} compact />
+                      <div className="nc-order-item-info">
+                        <strong>{item.title}</strong>
+                        <span>
+                          {item.sellerName} &bull; Qty {item.quantity}
+                          {item.variant ? ` • ${item.variant}` : ''}
+                        </span>
+                      </div>
+                      <strong>
+                        {formatMoney(item.unitPriceUsd * item.quantity, currency)}
+                      </strong>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="nc-checkout-actions">
+                  <Button variant="primary" size="lg" onClick={() => navigate('/orders')}>
+                    View Order History
+                  </Button>
+                  <Button variant="secondary" size="lg" onClick={() => navigate('/catalog')}>
+                    Continue Shopping
+                  </Button>
+                </div>
+              </Card>
+            )}
+          </div>
+
+          <aside className="nc-cart-summary-col" aria-label="Checkout summary">
+            <Card padding="md" className="nc-cart-summary-card">
+              <div className="nc-summary-head">
+                <h2 className="nc-summary-title">Order Summary</h2>
+                <Badge variant="info">DEMO / UNPAID</Badge>
+              </div>
+
+              <dl className="nc-summary-rows">
+                <div className="nc-summary-row">
+                  <dt>
+                    Items (
+                    {step === 'confirmation' && confirmedOrder
+                      ? confirmedOrder.items.reduce((s, i) => s + i.quantity, 0)
+                      : cartCount}
+                    )
+                  </dt>
+                  <dd>{formatMoney(activeTotalUsd, currency)}</dd>
+                </div>
+                <div className="nc-summary-row">
+                  <dt>Demo Shipping</dt>
+                  <dd>Free</dd>
+                </div>
+                <div className="nc-summary-row is-total">
+                  <dt>Total ({currency})</dt>
+                  <dd>{formatMoney(activeTotalUsd, currency)}</dd>
+                </div>
+              </dl>
+
+              <p className="nc-summary-footnote">
+                <LockKeyhole size={13} aria-hidden="true" />
+                <span>
+                  {activeItems.length} line item{activeItems.length === 1 ? '' : 's'} &bull; Live
+                  payments disabled
+                </span>
+              </p>
+            </Card>
+          </aside>
+        </div>
+      )}
+    </StorefrontShell>
+  );
+}

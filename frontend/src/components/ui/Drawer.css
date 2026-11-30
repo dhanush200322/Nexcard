@@ -1,0 +1,85 @@
+.nc-ui-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background-color: rgba(37, 43, 40, 0.42);
+  display: flex;
+}
+
+@keyframes nc-drawer-in {
+  from {
+    opacity: 0.7;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.nc-ui-drawer {
+  width: 100%;
+  max-width: 420px;
+  height: 100%;
+  background-color: var(--nc-surface);
+  border-color: var(--nc-border);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 12px 32px rgba(37, 43, 40, 0.16);
+  animation: nc-drawer-in var(--nc-motion-standard) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nc-ui-drawer--right {
+  margin-left: auto;
+  border-left: 1px solid var(--nc-border);
+}
+
+.nc-ui-drawer--left {
+  margin-right: auto;
+  border-right: 1px solid var(--nc-border);
+}
+
+.nc-ui-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--nc-space-5) var(--nc-space-6);
+  border-bottom: 1px solid var(--nc-border);
+}
+
+.nc-ui-drawer-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--nc-text-primary);
+}
+
+.nc-ui-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--nc-space-6);
+}
+
+.nc-ui-drawer-footer {
+  padding: var(--nc-space-5) var(--nc-space-6);
+  border-top: 1px solid var(--nc-border);
+  background-color: var(--nc-page-bg);
+}
+
+.nc-ui-icon-close {
+  border: 1px solid var(--nc-border);
+  background-color: var(--nc-surface);
+  color: var(--nc-text-primary);
+  border-radius: var(--nc-radius-sm);
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.nc-ui-icon-close:hover {
+  background-color: var(--nc-brand-soft);
+  color: var(--nc-brand-primary);
+}

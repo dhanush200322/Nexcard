@@ -1,0 +1,98 @@
+.nc-ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--nc-space-2);
+  border-radius: var(--nc-radius-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--nc-motion-fast) cubic-bezier(0.22, 1, 0.36, 1),
+    border-color var(--nc-motion-fast) cubic-bezier(0.22, 1, 0.36, 1),
+    color var(--nc-motion-fast) cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow var(--nc-motion-fast) cubic-bezier(0.22, 1, 0.36, 1),
+    transform var(--nc-motion-fast) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nc-ui-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.99);
+}
+
+.nc-ui-btn:disabled {
+  background-color: var(--nc-border);
+  border-color: var(--nc-border);
+  color: var(--nc-text-muted);
+  cursor: not-allowed;
+}
+
+.nc-ui-btn--sm {
+  padding: 6px var(--nc-space-3);
+  font-size: 13px;
+}
+
+.nc-ui-btn--md {
+  padding: 10px var(--nc-space-4);
+  font-size: 14px;
+}
+
+.nc-ui-btn--lg {
+  padding: var(--nc-space-3) var(--nc-space-5);
+  font-size: 14px;
+  border-radius: var(--nc-radius-md);
+}
+
+.nc-ui-btn--full {
+  width: 100%;
+}
+
+.nc-ui-btn--primary {
+  background-color: var(--nc-brand-primary);
+  color: var(--nc-surface);
+}
+
+.nc-ui-btn--primary:hover:not(:disabled) {
+  background-color: var(--nc-brand-primary-hover);
+}
+
+.nc-ui-btn--secondary {
+  background-color: var(--nc-surface);
+  color: var(--nc-brand-primary);
+  border-color: var(--nc-border);
+}
+
+.nc-ui-btn--secondary:hover:not(:disabled) {
+  background-color: var(--nc-brand-soft);
+  border-color: var(--nc-brand-primary);
+}
+
+.nc-ui-btn--soft {
+  background-color: var(--nc-brand-soft);
+  color: var(--nc-brand-primary);
+  border-color: var(--nc-border);
+}
+
+.nc-ui-btn--soft:hover:not(:disabled) {
+  background-color: #dce6e1;
+}
+
+.nc-ui-btn--danger {
+  background-color: var(--nc-error);
+  color: var(--nc-surface);
+}
+
+.nc-ui-btn--danger:hover:not(:disabled) {
+  background-color: #9e3d3b;
+}
+
+.nc-ui-btn--ghost {
+  background-color: transparent;
+  color: var(--nc-text-primary);
+}
+
+.nc-ui-btn--ghost:hover:not(:disabled) {
+  background-color: var(--nc-brand-soft);
+  color: var(--nc-brand-primary);
+}

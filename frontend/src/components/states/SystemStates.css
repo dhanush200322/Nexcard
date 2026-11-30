@@ -1,0 +1,129 @@
+.nc-skeleton-card {
+  padding: var(--nc-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--nc-space-3);
+}
+
+.nc-skeleton-block {
+  background-color: var(--nc-border);
+  border-radius: var(--nc-radius-sm);
+  animation: nc-pulse 1.4s ease-in-out infinite;
+}
+
+.nc-skeleton-img {
+  width: 100%;
+  height: 180px;
+  border-radius: var(--nc-radius-md);
+}
+
+.nc-skeleton-line-sm {
+  width: 45%;
+  height: 12px;
+}
+
+.nc-skeleton-line-md {
+  width: 80%;
+  height: 16px;
+}
+
+.nc-skeleton-btn {
+  width: 100%;
+  height: 38px;
+}
+
+@keyframes nc-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.nc-empty-state {
+  padding: var(--nc-space-10) var(--nc-space-6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--nc-space-3);
+}
+
+.nc-empty-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--nc-text-primary);
+}
+
+.nc-empty-desc {
+  margin: 0;
+  font-size: 13px;
+  color: var(--nc-text-secondary);
+  max-width: 440px;
+}
+
+.nc-state-banner {
+  border-radius: var(--nc-radius-md);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.nc-state-banner.is-error {
+  background-color: var(--nc-surface);
+  border: 1.5px solid var(--nc-error);
+  color: var(--nc-error);
+}
+
+.nc-state-banner.is-success {
+  background-color: var(--nc-brand-soft);
+  border: 1.5px solid var(--nc-success);
+  color: var(--nc-success);
+}
+
+.nc-state-banner-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nc-space-3);
+}
+
+.nc-state-banner-header {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nc-space-2);
+  font-size: 14px;
+}
+
+.nc-state-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.nc-state-banner-copy {
+  margin: 0;
+  font-size: 13px;
+  color: var(--nc-text-primary);
+}
+
+.nc-banner-dismiss {
+  border: none;
+  background: transparent;
+  color: var(--nc-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nc-banner-dismiss:hover {
+  color: var(--nc-text-primary);
+  text-decoration: underline;
+}

@@ -1,0 +1,121 @@
+.nc-footer {
+  background-color: var(--nc-surface);
+  border-top: 1px solid var(--nc-border);
+  padding-top: var(--nc-space-10);
+  padding-bottom: var(--nc-space-6);
+  margin-top: auto;
+}
+
+.nc-footer-grid {
+  display: grid;
+  grid-template-columns: 1.6fr repeat(3, 1fr);
+  gap: var(--nc-space-8);
+  padding-bottom: var(--nc-space-8);
+  border-bottom: 1px solid var(--nc-border);
+}
+
+.nc-footer-brand-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--nc-space-3);
+}
+
+.nc-footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nc-space-2);
+}
+
+.nc-footer-logo {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--nc-radius-sm);
+  background-color: var(--nc-brand-primary);
+  color: var(--nc-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.nc-footer-brand-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--nc-text-primary);
+}
+
+.nc-footer-tagline {
+  margin: 0;
+  font-size: 13px;
+  color: var(--nc-text-secondary);
+  max-width: 340px;
+}
+
+.nc-footer-heading {
+  margin: 0 0 var(--nc-space-3);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--nc-text-primary);
+}
+
+.nc-footer-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nc-space-2);
+  font-size: 13px;
+  color: var(--nc-text-secondary);
+}
+
+.nc-footer-list a,
+.nc-footer-list button {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: var(--nc-text-primary);
+  cursor: pointer;
+  text-align: left;
+}
+
+.nc-footer-list a:hover,
+.nc-footer-list button:hover {
+  color: var(--nc-brand-primary);
+  text-decoration: underline;
+}
+
+.nc-footer-bottom {
+  padding-top: var(--nc-space-5);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nc-space-4);
+  flex-wrap: wrap;
+}
+
+.nc-footer-copy,
+.nc-footer-meta {
+  margin: 0;
+  font-size: 13px;
+  color: var(--nc-text-secondary);
+}
+
+@media (max-width: 1024px) {
+  .nc-footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--nc-space-6);
+  }
+}
+
+@media (max-width: 640px) {
+  .nc-footer-grid {
+    grid-template-columns: 1fr;
+    gap: var(--nc-space-6);
+  }
+}

@@ -1,0 +1,161 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  overflow-x: clip;
+  background-color: var(--nc-page-bg);
+  color: var(--nc-text-primary);
+  font-family: var(--nc-font-family);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select {
+  font-family: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--nc-info);
+  outline-offset: 2px;
+}
+
+/* Reusable Component Primitives (NexCart v1.3 Component Rules) */
+.nc-container {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding-inline: 80px;
+}
+
+.nc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--nc-space-2);
+  border-radius: var(--nc-radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 10px var(--nc-space-4);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--nc-motion-fast) cubic-bezier(0.22, 1, 0.36, 1),
+    border-color var(--nc-motion-fast) cubic-bezier(0.22, 1, 0.36, 1),
+    color var(--nc-motion-fast) cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow var(--nc-motion-fast) cubic-bezier(0.22, 1, 0.36, 1),
+    transform var(--nc-motion-fast) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nc-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.99);
+}
+
+.nc-btn:disabled {
+  background-color: var(--nc-border);
+  border-color: var(--nc-border);
+  color: var(--nc-text-muted);
+  cursor: not-allowed;
+}
+
+.nc-btn-primary {
+  background-color: var(--nc-brand-primary);
+  color: var(--nc-surface);
+}
+
+.nc-btn-primary:hover:not(:disabled) {
+  background-color: var(--nc-brand-primary-hover);
+}
+
+.nc-btn-secondary {
+  background-color: var(--nc-surface);
+  color: var(--nc-brand-primary);
+  border-color: var(--nc-border);
+}
+
+.nc-btn-secondary:hover:not(:disabled) {
+  background-color: var(--nc-brand-soft);
+  border-color: var(--nc-brand-primary);
+}
+
+.nc-btn-soft {
+  background-color: var(--nc-brand-soft);
+  color: var(--nc-brand-primary);
+  border-color: var(--nc-border);
+}
+
+.nc-btn-soft:hover:not(:disabled) {
+  background-color: #dce6e1;
+}
+
+.nc-btn-danger {
+  background-color: var(--nc-error);
+  color: var(--nc-surface);
+}
+
+.nc-btn-danger:hover:not(:disabled) {
+  background-color: #9e3d3b;
+}
+
+.nc-btn-lg {
+  padding: var(--nc-space-3) var(--nc-space-5);
+  border-radius: var(--nc-radius-md);
+}
+
+.nc-btn-sm {
+  padding: 6px var(--nc-space-3);
+  font-size: 13px;
+}
+
+.nc-card {
+  background-color: var(--nc-surface);
+  border: 1px solid var(--nc-border);
+  border-radius: var(--nc-radius-lg);
+  box-shadow: var(--nc-shadow-card);
+}
+
+/* Tablet breakpoint (<= 1024px, aligned to 768px Penpot spec) */
+@media (max-width: 1024px) {
+  .nc-container {
+    padding-inline: var(--nc-space-6);
+  }
+}
+
+/* Mobile breakpoint (<= 640px, aligned to 390px Penpot spec) */
+@media (max-width: 640px) {
+  .nc-container {
+    padding-inline: var(--nc-space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

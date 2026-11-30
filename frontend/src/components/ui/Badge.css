@@ -1,0 +1,49 @@
+.nc-ui-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--nc-radius-sm);
+  border: 1px solid var(--nc-border);
+  padding: var(--nc-space-1) var(--nc-space-2);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.nc-ui-badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.nc-ui-badge--brand {
+  background-color: var(--nc-brand-soft);
+  color: var(--nc-brand-primary);
+}
+
+.nc-ui-badge--success {
+  background-color: var(--nc-brand-soft);
+  color: var(--nc-success);
+}
+
+.nc-ui-badge--warning {
+  background-color: var(--nc-page-bg);
+  color: var(--nc-warning);
+}
+
+.nc-ui-badge--error {
+  background-color: var(--nc-page-bg);
+  color: var(--nc-error);
+}
+
+.nc-ui-badge--info {
+  background-color: var(--nc-page-bg);
+  color: var(--nc-info);
+}
+
+.nc-ui-badge--neutral {
+  background-color: var(--nc-page-bg);
+  color: var(--nc-text-secondary);
+}

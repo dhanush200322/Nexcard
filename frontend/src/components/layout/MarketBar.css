@@ -1,0 +1,90 @@
+.nc-market-bar {
+  background-color: var(--nc-brand-soft);
+  border-bottom: 1px solid var(--nc-border);
+  padding-block: var(--nc-space-2);
+  font-size: 12px;
+}
+
+.nc-market-bar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nc-space-4);
+}
+
+.nc-market-left {
+  display: flex;
+  align-items: center;
+  gap: var(--nc-space-4);
+  flex-wrap: wrap;
+}
+
+.nc-market-tagline {
+  color: var(--nc-brand-primary);
+  font-weight: 500;
+}
+
+.nc-currency-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nc-currency-label {
+  color: var(--nc-text-secondary);
+  font-weight: 500;
+}
+
+.nc-currency-pill {
+  border: 1px solid var(--nc-border);
+  background-color: var(--nc-surface);
+  color: var(--nc-text-primary);
+  border-radius: var(--nc-radius-sm);
+  padding: 3px var(--nc-space-2);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--nc-motion-fast) ease,
+    border-color var(--nc-motion-fast) ease,
+    color var(--nc-motion-fast) ease;
+}
+
+.nc-currency-pill:hover {
+  border-color: var(--nc-brand-primary);
+}
+
+.nc-currency-pill.is-active {
+  background-color: var(--nc-brand-primary);
+  border-color: var(--nc-brand-primary);
+  color: var(--nc-surface);
+  font-weight: 600;
+}
+
+.nc-demo-notice {
+  color: var(--nc-text-primary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 1024px) {
+  .nc-market-tagline {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .nc-market-bar-inner {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .nc-currency-label {
+    display: none;
+  }
+
+  .nc-demo-notice {
+    font-size: 11px;
+    white-space: normal;
+  }
+}

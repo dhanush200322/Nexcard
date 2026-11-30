@@ -1,0 +1,133 @@
+.nc-orders-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--nc-space-4);
+  flex-wrap: wrap;
+}
+
+.nc-orders-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nc-space-5);
+}
+
+.nc-order-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nc-space-4);
+}
+
+.nc-order-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--nc-space-4);
+  padding-bottom: var(--nc-space-3);
+  border-bottom: 1px solid var(--nc-border);
+  flex-wrap: wrap;
+}
+
+.nc-order-number {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--nc-text-primary);
+}
+
+.nc-order-meta {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--nc-text-secondary);
+}
+
+.nc-order-badges {
+  display: flex;
+  align-items: center;
+  gap: var(--nc-space-2);
+}
+
+.nc-order-timeline {
+  list-style: none;
+  margin: 0;
+  padding: var(--nc-space-3) var(--nc-space-4);
+  border-radius: var(--nc-radius-md);
+  background-color: var(--nc-page-bg);
+  border: 1px solid var(--nc-border);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--nc-space-2);
+}
+
+.nc-timeline-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--nc-text-muted);
+}
+
+.nc-timeline-step.is-done {
+  color: var(--nc-success);
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .nc-order-timeline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.nc-order-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nc-space-3);
+}
+
+.nc-order-item-row {
+  display: flex;
+  align-items: center;
+  gap: var(--nc-space-3);
+}
+
+.nc-order-item-row .nc-image-frame.is-compact {
+  width: 64px;
+  height: 64px;
+}
+
+.nc-order-item-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+
+.nc-order-item-info span {
+  font-size: 12px;
+  color: var(--nc-text-secondary);
+}
+
+.nc-order-item-total {
+  font-size: 14px;
+  color: var(--nc-text-primary);
+}
+
+.nc-order-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: var(--nc-space-3);
+  border-top: 1px solid var(--nc-border);
+  flex-wrap: wrap;
+  gap: var(--nc-space-2);
+}
+
+.nc-order-total {
+  font-size: 15px;
+}

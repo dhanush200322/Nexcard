@@ -1,0 +1,46 @@
+import { createContext, useContext } from 'react';
+import type {
+  AppNotification,
+  CartLineItem,
+  DemoOrder,
+  DemoRole,
+  DemoUserSession,
+  ToastMessage,
+} from '../types/marketplace';
+import type { CurrencyCode, ProductItem } from '../types/storefront';
+
+export interface MarketplaceContextValue {
+  currency: CurrencyCode;
+  setCurrency: (currency: CurrencyCode) => void;
+  formatPrice: (amountUsd: number) => string;
+  session: DemoUserSession;
+  switchDemoRole: (role: DemoRole) => void;
+  signInDemo: (name: string, email: string, role?: DemoRole) => void;
+  signOutDemo: () => void;
+  cartItems: CartLineItem[];
+  cartCount: number;
+  cartSubtotalUsd: number;
+  addToCart: (product: ProductItem, quantity?: number, variant?: string) => void;
+  updateCartQuantity: (productId: string, quantity: number, variant?: string) => void;
+  removeFromCart: (productId: string, variant?: string) => void;
+  clearCart: () => void;
+  orders: DemoOrder[];
+  placeDemoOrder: (shippingAddress: DemoOrder['shippingAddress']) => DemoOrder | null;
+  notifications: AppNotification[];
+  unreadNotificationCount: number;
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: () => void;
+  toasts: ToastMessage[];
+  pushToast: (toast: Omit<ToastMessage, 'id'>) => void;
+  dismissToast: (id: string) => void;
+}
+
+export const MarketplaceContext = createContext<MarketplaceContextValue | null>(null);
+
+export function useMarketplace(): MarketplaceContextValue {
+  const ctx = useContext(MarketplaceContext);
+  if (!ctx) {
+    throw new Error('useMarketplace must be used within a MarketplaceProvider');
+  }
+  return ctx;
+}

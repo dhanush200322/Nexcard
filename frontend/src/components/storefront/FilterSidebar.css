@@ -1,0 +1,117 @@
+.nc-filter-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nc-space-5);
+}
+
+.nc-filter-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--nc-space-3);
+  border-bottom: 1px solid var(--nc-border);
+}
+
+.nc-filter-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--nc-text-primary);
+}
+
+.nc-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nc-space-2);
+}
+
+.nc-filter-group-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--nc-text-primary);
+}
+
+.nc-filter-radio-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nc-filter-option {
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: var(--nc-radius-sm);
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--nc-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--nc-motion-fast) cubic-bezier(0.22, 1, 0.36, 1),
+    color var(--nc-motion-fast) cubic-bezier(0.22, 1, 0.36, 1),
+    border-color var(--nc-motion-fast) ease;
+}
+
+.nc-filter-option:hover {
+  background-color: var(--nc-page-bg);
+  color: var(--nc-text-primary);
+}
+
+.nc-filter-option.is-active {
+  background-color: var(--nc-brand-soft);
+  border-color: var(--nc-border);
+  color: var(--nc-brand-primary);
+  font-weight: 600;
+}
+
+.nc-price-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--nc-space-2);
+}
+
+.nc-price-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.nc-preset-chip {
+  border: 1px solid var(--nc-border);
+  background-color: var(--nc-page-bg);
+  color: var(--nc-text-primary);
+  border-radius: var(--nc-radius-sm);
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--nc-motion-fast) ease,
+    border-color var(--nc-motion-fast) ease,
+    color var(--nc-motion-fast) ease,
+    transform var(--nc-motion-fast) ease;
+}
+
+.nc-preset-chip:hover {
+  border-color: var(--nc-brand-primary);
+  background-color: var(--nc-brand-soft);
+  color: var(--nc-brand-primary);
+}
+
+.nc-preset-chip.is-active {
+  background-color: var(--nc-brand-primary);
+  border-color: var(--nc-brand-primary);
+  color: var(--nc-surface);
+  font-weight: 600;
+}
+
+.nc-preset-chip:active {
+  transform: scale(0.98);
+}

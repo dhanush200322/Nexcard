@@ -1,0 +1,59 @@
+.nc-product-visual {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background-color: var(--nc-page-bg);
+  border: 1px solid var(--nc-border);
+  border-radius: var(--nc-radius-md);
+  padding: 10px;
+}
+
+.nc-product-media .nc-product-visual,
+.nc-category-thumb .nc-product-visual {
+  border: none;
+  border-bottom: 1px solid var(--nc-border);
+  border-radius: 0;
+}
+
+.nc-product-visual.is-compact {
+  width: 96px;
+  height: 96px;
+  aspect-ratio: 1 / 1;
+  flex-shrink: 0;
+  padding: 8px;
+}
+
+.nc-visual-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background-color: var(--nc-brand-soft);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nc-visual-tag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background-color: var(--nc-surface);
+  border: 1px solid var(--nc-border);
+  border-radius: var(--nc-radius-sm);
+  padding: 2px var(--nc-space-2);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--nc-brand-primary);
+}
+
+.nc-visual-svg {
+  width: 72%;
+  height: 72%;
+}
+
+@media (max-width: 640px) {
+  .nc-product-visual.is-compact {
+    width: 68px;
+    height: 68px;
+  }
+}
