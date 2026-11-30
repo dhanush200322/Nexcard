@@ -12,7 +12,8 @@
     "seed": "tsx src/scripts/seedCatalog.ts",
     "test:realtime": "tsx src/scripts/testRealtime.ts",
     "test:seller-media": "tsx src/scripts/testSellerMedia.ts",
-    "test:wishlist": "tsx src/scripts/testWishlist.ts"
+    "test:wishlist": "tsx src/scripts/testWishlist.ts",
+    "test:reviews": "tsx src/scripts/testReviews.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

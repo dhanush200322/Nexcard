@@ -79,6 +79,12 @@ export const API_ENDPOINTS = {
     item: (productId: string) => `/api/v1/wishlist/${encodeURIComponent(productId)}`,
     check: (productId: string) => `/api/v1/wishlist/check/${encodeURIComponent(productId)}`,
   },
+  reviews: {
+    list: (productId: string) => `/api/v1/products/${encodeURIComponent(productId)}/reviews`,
+    eligibility: (productId: string) =>
+      `/api/v1/products/${encodeURIComponent(productId)}/reviews/eligibility`,
+    item: (reviewId: string) => `/api/v1/reviews/${encodeURIComponent(reviewId)}`,
+  },
   admin: {
     moderateProductStatus: (id: string) => `/api/v1/admin/products/${id}/status`,
   },

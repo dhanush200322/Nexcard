@@ -1,5 +1,4 @@
 import {
-  CheckCircle2,
   Heart,
   LockKeyhole,
   MapPin,
@@ -8,7 +7,7 @@ import {
   ShieldCheck,
   Truck,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { StorefrontShell } from '../components/layout/StorefrontShell';
 import {
@@ -18,6 +17,7 @@ import {
   SuccessBanner,
 } from '../components/states/SystemStates';
 import { ProductCard } from '../components/storefront/ProductCard';
+import { ProductReviewsSection } from '../components/storefront/ProductReviewsSection';
 import { StockBadge } from '../components/storefront/StockBadge';
 import { Badge, Button, Card, FallbackImage, RatingSummary, RevealSection } from '../components/ui';
 import { useMarketplace } from '../context/useMarketplace';
@@ -96,6 +96,17 @@ export function ProductDetailPage() {
   const [quantity, setQuantity] = useState(1);
   const [addingMain, setAddingMain] = useState(false);
   const [addingRelatedId, setAddingRelatedId] = useState<string | null>(null);
+  const [liveReviewSummary, setLiveReviewSummary] = useState<{
+    rating: number;
+    reviewCount: number;
+  } | null>(null);
+
+  const handleReviewSummaryUpdated = useCallback(
+    (rating: number, reviewCount: number) => {
+      setLiveReviewSummary({ rating, reviewCount });
+    },
+    []
+  );
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -287,8 +298,11 @@ export function ProductDetailPage() {
             <Badge variant="success" dot>
               Verified Seller
             </Badge>
-            {product.rating !== undefined && (
-              <RatingSummary rating={product.rating} reviewCount={product.reviewCount} />
+            {(liveReviewSummary || product.rating !== undefined) && (
+              <RatingSummary
+                rating={liveReviewSummary?.rating ?? product.rating ?? 0}
+                reviewCount={liveReviewSummary?.reviewCount ?? product.reviewCount}
+              />
             )}
           </div>
 
@@ -449,43 +463,14 @@ export function ProductDetailPage() {
             </div>
           </Card>
 
-          <Card padding="md" className="nc-pdp-reviews-card">
-            <div className="nc-pdp-reviews-head">
-              <h2 className="nc-pdp-subhead">Verified Buyer Reviews</h2>
-              {product.rating !== undefined && (
-                <RatingSummary rating={product.rating} reviewCount={product.reviewCount} />
-              )}
-            </div>
-
-            {product.reviews && product.reviews.length > 0 ? (
-              <ul className="nc-reviews-list">
-                {product.reviews.map((rev) => (
-                  <li key={rev.id} className="nc-review-item">
-                    <div className="nc-review-top">
-                      <strong>{rev.title}</strong>
-                      <RatingSummary rating={rev.rating} compact />
-                    </div>
-                    <p className="nc-review-body">{rev.comment}</p>
-                    <div className="nc-review-meta">
-                      <span>{rev.author}</span>
-                      <span>&bull;</span>
-                      <span>{rev.date}</span>
-                      {rev.verifiedPurchase && (
-                        <span className="nc-review-verified">
-                          <CheckCircle2 size={12} aria-hidden="true" />
-                          Verified Demo Review
-                        </span>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="nc-pdp-muted">
-                Verified-purchase reviews will populate here once customer orders are reviewed.
-              </p>
-            )}
-          </Card>
+          <ProductReviewsSection
+            productIdOrSlug={product.slug || product.id}
+            liveApi={liveApi}
+            fallbackRating={product.rating}
+            fallbackReviewCount={product.reviewCount}
+            fallbackReviews={product.reviews}
+            onSummaryUpdated={handleReviewSummaryUpdated}
+          />
         </section>
       </RevealSection>
 
