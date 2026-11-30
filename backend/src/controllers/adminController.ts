@@ -86,6 +86,37 @@ export async function listSellerApplications(
   }
 }
 
+export async function getSellerApplicationById(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const id = String(req.params.id ?? '').trim();
+    if (!mongoose.isValidObjectId(id)) {
+      throw new AppError(400, 'Invalid application identifier format', 'INVALID_ID');
+    }
+
+    const application = await SellerProfile.findById(id)
+      .populate('userId', 'name email role')
+      .lean();
+    if (!application) {
+      throw new AppError(
+        404,
+        'Seller application not found',
+        'APPLICATION_NOT_FOUND'
+      );
+    }
+
+    res.status(200).json({
+      success: true,
+      data: application,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function reviewSellerApplication(
   req: Request,
   res: Response,
@@ -109,6 +140,14 @@ export async function reviewSellerApplication(
         404,
         'Seller application not found',
         'APPLICATION_NOT_FOUND'
+      );
+    }
+
+    if (application.status === status) {
+      throw new AppError(
+        400,
+        `Seller application is already ${status}`,
+        'INVALID_STATUS_TRANSITION'
       );
     }
 

@@ -1095,6 +1095,94 @@
       }
     },
     {
+      "name": "Auth - Role Escalation Rejected (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });",
+              "pm.test('VALIDATION_ERROR returned for role field', function () { pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Escalator\",\"email\":\"escalator@nexcart.demo\",\"password\":\"NexCartPass123!\",\"role\":\"admin\"}"
+        },
+        "url": "{{baseUrl}}/auth/register"
+      }
+    },
+    {
+      "name": "Admin - Get Application By ID (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Application details returned', function () { pm.expect(pm.response.json().data._id).to.eql(pm.environment.get('sellerAppId')); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/admin/seller-applications/{{sellerAppId}}"
+      }
+    },
+    {
+      "name": "Admin - Get Application Invalid ID (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });",
+              "pm.test('INVALID_ID returned', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_ID'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/admin/seller-applications/invalid!id"
+      }
+    },
+    {
+      "name": "Admin - Repeated Approval Rejected (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });",
+              "pm.test('INVALID_STATUS_TRANSITION returned', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_STATUS_TRANSITION'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"status\":\"approved\"}" },
+        "url": "{{baseUrl}}/admin/seller-applications/{{sellerAppId}}/status"
+      }
+    },
+    {
       "name": "Unknown Route - 404 Handler",
       "event": [
         {

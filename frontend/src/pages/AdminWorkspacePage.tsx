@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { StorefrontShell } from '../components/layout/StorefrontShell';
 import { EmptyState, ErrorBanner, LoadingSkeletonGrid } from '../components/states/SystemStates';
-import { Badge, Button, Card } from '../components/ui';
+import { Badge, Button, Card, Input, Modal } from '../components/ui';
 import { useMarketplace } from '../context/useMarketplace';
 import {
   fetchAdminOverview,
@@ -27,6 +27,8 @@ export function AdminWorkspacePage() {
   const [applications, setApplications] = useState<AdminApplicationDto[]>([]);
   const [products, setProducts] = useState<SellerProductDto[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogDto[]>([]);
+  const [rejectTarget, setRejectTarget] = useState<AdminApplicationDto | null>(null);
+  const [rejectionReason, setRejectionReason] = useState('');
 
   const isAdmin = Boolean(authToken && session.role === 'admin');
 
@@ -59,16 +61,24 @@ export function AdminWorkspacePage() {
     void loadAdminData();
   }, [loadAdminData]);
 
-  async function handleReviewApplication(id: string, status: 'approved' | 'rejected') {
+  async function handleReviewApplication(
+    id: string,
+    status: 'approved' | 'rejected',
+    reason?: string
+  ) {
     if (!authToken) return;
     try {
       await reviewSellerApplication(
         authToken,
         id,
         status,
-        status === 'rejected' ? 'Did not meet moderation criteria' : undefined
+        status === 'rejected'
+          ? reason?.trim() || 'Did not meet moderation criteria'
+          : undefined
       );
       pushToast({ variant: 'success', title: `Seller application ${status}` });
+      setRejectTarget(null);
+      setRejectionReason('');
       await loadAdminData();
     } catch (err) {
       pushToast({
@@ -236,7 +246,10 @@ export function AdminWorkspacePage() {
                         <Button
                           size="sm"
                           variant="secondary"
-                          onClick={() => void handleReviewApplication(app._id, 'rejected')}
+                          onClick={() => {
+                            setRejectTarget(app);
+                            setRejectionReason('');
+                          }}
                         >
                           Reject
                         </Button>
@@ -331,6 +344,36 @@ export function AdminWorkspacePage() {
           </Card>
         </div>
       )}
+
+      <Modal
+        open={Boolean(rejectTarget)}
+        onClose={() => setRejectTarget(null)}
+        title={`Reject ${rejectTarget?.storeName ?? 'Seller Application'}`}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <Input
+            label="Rejection Reason"
+            value={rejectionReason}
+            onChange={(e) => setRejectionReason(e.target.value)}
+            placeholder="Explain why this application needs revision"
+          />
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+            <Button variant="secondary" size="sm" onClick={() => setRejectTarget(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() =>
+                rejectTarget &&
+                void handleReviewApplication(rejectTarget._id, 'rejected', rejectionReason)
+              }
+            >
+              Confirm Rejection
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </StorefrontShell>
   );
 }

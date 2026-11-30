@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import {
   getAdminOverview,
+  getSellerApplicationById,
   listAdminProducts,
   listAuditLogs,
   listSellerApplications,
@@ -59,6 +60,11 @@ adminRouter.get(
   '/admin/seller-applications',
   validateRequest({ query: listApplicationsQuerySchema }),
   listSellerApplications
+);
+adminRouter.get(
+  '/admin/seller-applications/:id',
+  validateRequest({ params: idParamSchema }),
+  getSellerApplicationById
 );
 adminRouter.patch(
   '/admin/seller-applications/:id/status',
