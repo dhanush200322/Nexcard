@@ -1,4 +1,4 @@
-import mongoose, { Schema, type Document } from 'mongoose';
+import mongoose, { Schema, type Document, type Types } from 'mongoose';
 
 export type ProductVisualKind = 'headphones' | 'lamp' | 'pourover' | 'deskpad' | 'spotlight';
 export type ProductStatus = 'active' | 'draft' | 'archived';
@@ -22,6 +22,7 @@ export interface IProduct extends Document {
   slug: string;
   sku?: string;
   title: string;
+  sellerId?: Types.ObjectId;
   sellerName: string;
   categorySlug: string;
   priceUsd: number;
@@ -82,6 +83,11 @@ const productSchema = new Schema<IProduct>(
       type: String,
       required: true,
       trim: true,
+    },
+    sellerId: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      index: true,
     },
     sellerName: {
       type: String,

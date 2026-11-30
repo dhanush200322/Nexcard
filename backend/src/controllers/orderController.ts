@@ -97,11 +97,13 @@ export async function createDemoOrder(
       subtotalUsd += live.priceUsd * cartItem.quantity;
       orderItems.push({
         productId: live._id as mongoose.Types.ObjectId,
+        sellerId: live.sellerId,
         slug: live.slug,
         title: live.title,
         sellerName: live.sellerName,
         unitPriceUsd: live.priceUsd,
         quantity: cartItem.quantity,
+        lineStatus: 'Placed' as const,
         variant: cartItem.variant,
         imageUrl: live.imageUrl,
       });

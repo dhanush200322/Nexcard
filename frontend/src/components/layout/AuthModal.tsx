@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { useMarketplace } from '../../context/useMarketplace';
 import { Badge, Button, Input, Modal } from '../ui';
 
@@ -92,6 +93,16 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
           <p style={{ margin: 0, fontSize: '13px', color: 'var(--nc-text-secondary)' }}>
             Your cart and unpaid demo orders are synced with your MongoDB customer account.
           </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            <Link to="/seller" onClick={onClose} className="nc-btn nc-btn-sm nc-btn-secondary">
+              Seller Workspace
+            </Link>
+            {session.role === 'admin' && (
+              <Link to="/admin" onClick={onClose} className="nc-btn nc-btn-sm nc-btn-secondary">
+                Admin Moderation
+              </Link>
+            )}
+          </div>
           <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
             <Button variant="secondary" size="sm" onClick={onClose}>
               Close

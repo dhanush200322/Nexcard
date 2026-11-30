@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { getDatabaseHealth } from '../config/db.js';
 import { env } from '../config/env.js';
+import { SellerProfile, type ISellerProfile } from '../models/SellerProfile.js';
 import { User, type UserRole } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 
@@ -16,6 +17,7 @@ declare global {
   namespace Express {
     interface Request {
       user?: AuthenticatedUser;
+      sellerProfile?: ISellerProfile;
     }
   }
 }
@@ -79,6 +81,68 @@ export async function requireAuth(
       role: user.role,
     };
 
+    next();
+  } catch (err) {
+    next(err);
+  }
+}
+
+export function requireRole(...allowedRoles: UserRole[]) {
+  return (req: Request, _res: Response, next: NextFunction): void => {
+    if (!req.user) {
+      next(new AppError(401, 'Authentication required', 'UNAUTHORIZED'));
+      return;
+    }
+
+    if (!allowedRoles.includes(req.user.role)) {
+      next(new AppError(403, 'Insufficient permissions for this action', 'FORBIDDEN'));
+      return;
+    }
+
+    next();
+  };
+}
+
+export async function requireApprovedSeller(
+  req: Request,
+  _res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    if (!req.user) {
+      throw new AppError(401, 'Authentication required', 'UNAUTHORIZED');
+    }
+
+    const profile = await SellerProfile.findOne({ userId: req.user.id });
+    if (!profile) {
+      throw new AppError(
+        403,
+        'Seller application required before accessing seller workspace',
+        'SELLER_PROFILE_REQUIRED'
+      );
+    }
+
+    if (profile.status === 'pending' || req.user.role === 'seller_pending') {
+      throw new AppError(
+        403,
+        'Seller application is pending admin approval',
+        'SELLER_PENDING_APPROVAL'
+      );
+    }
+
+    if (profile.status === 'rejected') {
+      throw new AppError(
+        403,
+        'Seller application was rejected and cannot publish products',
+        'SELLER_REJECTED'
+      );
+    }
+
+    if (req.user.role !== 'seller_approved') {
+      throw new AppError(403, 'Approved seller role required', 'FORBIDDEN');
+    }
+
+    req.sellerProfile = profile;
     next();
   } catch (err) {
     next(err);

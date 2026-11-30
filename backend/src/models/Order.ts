@@ -5,11 +5,13 @@ export type CurrencyCode = 'USD' | 'EUR' | 'GBP';
 
 export interface IOrderLineSnapshot {
   productId: Types.ObjectId;
+  sellerId?: Types.ObjectId;
   slug: string;
   title: string;
   sellerName: string;
   unitPriceUsd: number;
   quantity: number;
+  lineStatus?: OrderStatus;
   variant?: string;
   imageUrl?: string;
 }
@@ -43,11 +45,21 @@ const orderLineSnapshotSchema = new Schema<IOrderLineSnapshot>(
       ref: 'Product',
       required: true,
     },
+    sellerId: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      index: true,
+    },
     slug: { type: String, required: true, trim: true },
     title: { type: String, required: true, trim: true },
     sellerName: { type: String, required: true, trim: true },
     unitPriceUsd: { type: Number, required: true, min: 0 },
     quantity: { type: Number, required: true, min: 1 },
+    lineStatus: {
+      type: String,
+      enum: ['Placed', 'Confirmed', 'Shipped', 'Delivered'],
+      default: 'Placed',
+    },
     variant: { type: String, trim: true },
     imageUrl: { type: String, trim: true },
   },

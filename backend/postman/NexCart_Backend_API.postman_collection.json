@@ -668,6 +668,433 @@
       }
     },
     {
+      "name": "Seller - Submit Application (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('Application created with pending status', function () {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.data.status).to.eql('pending');",
+              "  pm.environment.set('sellerAppId', json.data._id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{authToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"storeName\":\"Atelier QA Studio\",\"specialty\":\"Acoustic Deskware\",\"location\":\"Berlin, DE\",\"description\":\"Small-batch acoustic desk hardware.\"}"
+        },
+        "url": "{{baseUrl}}/seller/apply"
+      }
+    },
+    {
+      "name": "Seller - Duplicate Application Rejected (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 409', function () { pm.response.to.have.status(409); });",
+              "pm.test('SELLER_APPLICATION_EXISTS returned', function () { pm.expect(pm.response.json().error.code).to.eql('SELLER_APPLICATION_EXISTS'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{authToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"storeName\":\"Atelier QA Studio\",\"specialty\":\"Acoustic Deskware\",\"location\":\"Berlin, DE\"}"
+        },
+        "url": "{{baseUrl}}/seller/apply"
+      }
+    },
+    {
+      "name": "Seller - Pending Seller Publishing Denied (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 403', function () { pm.response.to.have.status(403); });",
+              "pm.test('SELLER_PENDING_APPROVAL returned', function () { pm.expect(pm.response.json().error.code).to.eql('SELLER_PENDING_APPROVAL'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{authToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\":\"Unauthorized Pending Product\",\"categorySlug\":\"audio-studio\",\"priceUsd\":99,\"stock\":5,\"visualTag\":\"AUDIO\"}"
+        },
+        "url": "{{baseUrl}}/seller/products"
+      }
+    },
+    {
+      "name": "Admin - Non-Admin Denied (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 403', function () { pm.response.to.have.status(403); });",
+              "pm.test('FORBIDDEN returned', function () { pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+        "url": "{{baseUrl}}/admin/overview"
+      }
+    },
+    {
+      "name": "Admin - Login (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Admin role confirmed', function () {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.data.user.role).to.eql('admin');",
+              "  pm.environment.set('adminToken', json.data.token);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"admin@nexcart.demo\",\"password\":\"{{adminPassword}}\"}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "Admin - Approve Seller Application (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Seller application approved', function () { pm.expect(pm.response.json().data.status).to.eql('approved'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"status\":\"approved\"}" },
+        "url": "{{baseUrl}}/admin/seller-applications/{{sellerAppId}}/status"
+      }
+    },
+    {
+      "name": "Seller - Approved Dashboard (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Dashboard metrics returned', function () { pm.expect(pm.response.json().data.metrics).to.include.all.keys('totalProducts', 'activeProducts', 'assignedOrders'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+        "url": "{{baseUrl}}/seller/dashboard"
+      }
+    },
+    {
+      "name": "Seller - Create Own Product (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('Product created and owned by seller', function () {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.data.sellerName).to.eql('Atelier QA Studio');",
+              "  pm.environment.set('sellerProductId', json.data._id);",
+              "  pm.environment.set('sellerProductSlug', json.data.slug);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{authToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\":\"QA Studio Acoustic Panel\",\"categorySlug\":\"audio-studio\",\"priceUsd\":120,\"stock\":10,\"visualKind\":\"headphones\",\"visualTag\":\"AUDIO\",\"description\":\"QA test seller product\"}"
+        },
+        "url": "{{baseUrl}}/seller/products"
+      }
+    },
+    {
+      "name": "Seller - Update Own Product Stock (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Stock updated to 8', function () { pm.expect(pm.response.json().data.stock).to.eql(8); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{authToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"stock\":8}" },
+        "url": "{{baseUrl}}/seller/products/{{sellerProductId}}"
+      }
+    },
+    {
+      "name": "Seller - Register Second Seller for Isolation Test (201)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.set('seller2Email', 'qa-s2-' + Date.now() + '@nexcart.demo');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
+              "pm.environment.set('seller2Token', pm.response.json().data.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Second Seller\",\"email\":\"{{seller2Email}}\",\"password\":\"NexCartPass123!\"}"
+        },
+        "url": "{{baseUrl}}/auth/register"
+      }
+    },
+    {
+      "name": "Seller - Second Seller Applies (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
+              "pm.environment.set('seller2AppId', pm.response.json().data._id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{seller2Token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"storeName\":\"Other Maker\",\"specialty\":\"Ceramics\",\"location\":\"Kyoto, JP\"}"
+        },
+        "url": "{{baseUrl}}/seller/apply"
+      }
+    },
+    {
+      "name": "Admin - Approve Second Seller (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"status\":\"approved\"}" },
+        "url": "{{baseUrl}}/admin/seller-applications/{{seller2AppId}}/status"
+      }
+    },
+    {
+      "name": "Seller - Cross-Seller Product Edit Denied (403 IDOR)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 403', function () { pm.response.to.have.status(403); });",
+              "pm.test('FORBIDDEN_OWNERSHIP returned', function () { pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN_OWNERSHIP'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{seller2Token}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"priceUsd\":1}" },
+        "url": "{{baseUrl}}/seller/products/{{sellerProductId}}"
+      }
+    },
+    {
+      "name": "Admin - Moderate Product to Archived (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Product status moderated to archived', function () { pm.expect(pm.response.json().data.status).to.eql('archived'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"status\":\"archived\",\"reason\":\"QA cleanup\"}" },
+        "url": "{{baseUrl}}/admin/products/{{sellerProductId}}/status"
+      }
+    },
+    {
+      "name": "Admin - List Audit Logs (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Audit logs contain moderation action', function () {",
+              "  const logs = pm.response.json().data;",
+              "  pm.expect(logs).to.be.an('array').that.is.not.empty;",
+              "  pm.expect(logs[0].action).to.eql('PRODUCT_STATUS_MODERATED');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/admin/audit-logs"
+      }
+    },
+    {
+      "name": "Auth - Logout Invalidates Token (200 + 401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Logout status is 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{seller2Token}}" }],
+        "url": "{{baseUrl}}/auth/logout"
+      }
+    },
+    {
+      "name": "Auth - Invalidated Token Rejected (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 401', function () { pm.response.to.have.status(401); });",
+              "pm.test('UNAUTHORIZED returned after logout', function () { pm.expect(pm.response.json().error.code).to.eql('UNAUTHORIZED'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{seller2Token}}" }],
+        "url": "{{baseUrl}}/auth/me"
+      }
+    },
+    {
       "name": "Unknown Route - 404 Handler",
       "event": [
         {

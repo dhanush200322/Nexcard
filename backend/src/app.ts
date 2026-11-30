@@ -4,11 +4,13 @@ import helmet from 'helmet';
 import { env } from './config/env.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { notFoundHandler } from './middleware/notFound.js';
+import { adminRouter } from './routes/adminRoutes.js';
 import { authRouter } from './routes/authRoutes.js';
 import { cartRouter } from './routes/cartRoutes.js';
 import { catalogRouter } from './routes/catalogRoutes.js';
 import { healthRouter } from './routes/healthRoutes.js';
 import { orderRouter } from './routes/orderRoutes.js';
+import { sellerRouter } from './routes/sellerRoutes.js';
 
 export function createApp() {
   const app = express();
@@ -41,12 +43,16 @@ export function createApp() {
   app.use('/api', authRouter);
   app.use('/api', cartRouter);
   app.use('/api', orderRouter);
+  app.use('/api', sellerRouter);
+  app.use('/api', adminRouter);
 
   app.use('/api/v1', healthRouter);
   app.use('/api/v1', catalogRouter);
   app.use('/api/v1', authRouter);
   app.use('/api/v1', cartRouter);
   app.use('/api/v1', orderRouter);
+  app.use('/api/v1', sellerRouter);
+  app.use('/api/v1', adminRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
