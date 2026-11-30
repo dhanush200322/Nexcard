@@ -10,7 +10,12 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { StorefrontShell } from '../components/layout/StorefrontShell';
-import { EmptyState, SuccessBanner } from '../components/states/SystemStates';
+import {
+  EmptyState,
+  ErrorBanner,
+  LoadingSkeletonGrid,
+  SuccessBanner,
+} from '../components/states/SystemStates';
 import { ProductCard } from '../components/storefront/ProductCard';
 import { StockBadge } from '../components/storefront/StockBadge';
 import { Badge, Button, Card, FallbackImage, RatingSummary, RevealSection } from '../components/ui';
@@ -21,6 +26,8 @@ import {
   VERIFIED_SELLERS,
   formatMoney,
 } from '../data/mockStorefront';
+import { isLiveCatalogEnabled } from '../services/apiContract';
+import { fetchProductBySlug, fetchProducts } from '../services/catalogApi';
 import type { ProductItem } from '../types/storefront';
 import './ProductDetailPage.css';
 
@@ -28,11 +35,51 @@ export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { currency, cartCount, addToCart } = useMarketplace();
+  const liveApi = isLiveCatalogEnabled();
 
-  const product = useMemo(
-    () => CATALOG_PRODUCTS.find((item) => item.slug === slug),
-    [slug]
+  const mockProduct = useMemo(
+    () => (liveApi ? undefined : CATALOG_PRODUCTS.find((item) => item.slug === slug)),
+    [liveApi, slug]
   );
+
+  const [apiProduct, setApiProduct] = useState<ProductItem | null>(null);
+  const [apiCatalog, setApiCatalog] = useState<ProductItem[]>([]);
+  const [loading, setLoading] = useState<boolean>(liveApi);
+  const [loadError, setLoadError] = useState<boolean>(false);
+  const [reloadNonce, setReloadNonce] = useState(0);
+
+  useEffect(() => {
+    if (!liveApi || !slug) {
+      setLoading(false);
+      setLoadError(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setLoading(true);
+    setLoadError(false);
+
+    Promise.all([
+      fetchProductBySlug(slug, controller.signal),
+      fetchProducts({ limit: 12, sort: 'featured' }, controller.signal).catch(() => ({
+        items: [] as ProductItem[],
+      })),
+    ])
+      .then(([found, catalogRes]) => {
+        setApiProduct(found);
+        setApiCatalog(catalogRes.items);
+        setLoading(false);
+      })
+      .catch((err: unknown) => {
+        if (err instanceof Error && err.name === 'AbortError') return;
+        setLoadError(true);
+        setLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [liveApi, slug, reloadNonce]);
+
+  const product = liveApi ? apiProduct ?? undefined : mockProduct;
 
   const [selectedVariant, setSelectedVariant] = useState<string | undefined>(
     product?.variants?.[0]
@@ -59,14 +106,41 @@ export function ProductDetailPage() {
 
   const relatedProducts = useMemo(() => {
     if (!product) return [];
-    const sameCategory = CATALOG_PRODUCTS.filter(
+    const source = liveApi ? apiCatalog : CATALOG_PRODUCTS;
+    const sameCategory = source.filter(
       (p) => p.id !== product.id && p.categorySlug === product.categorySlug
     );
-    const others = CATALOG_PRODUCTS.filter(
+    const others = source.filter(
       (p) => p.id !== product.id && p.categorySlug !== product.categorySlug
     );
     return [...sameCategory, ...others].slice(0, 4);
-  }, [product]);
+  }, [apiCatalog, liveApi, product]);
+
+  if (loading) {
+    return (
+      <StorefrontShell
+        onSearchSubmit={(q) => navigate(q ? `/catalog?q=${encodeURIComponent(q)}` : '/catalog')}
+        onSelectCategory={(cat) =>
+          navigate(cat === 'all' ? '/catalog' : `/catalog?category=${cat}`)
+        }
+      >
+        <LoadingSkeletonGrid />
+      </StorefrontShell>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <StorefrontShell
+        onSearchSubmit={(q) => navigate(q ? `/catalog?q=${encodeURIComponent(q)}` : '/catalog')}
+        onSelectCategory={(cat) =>
+          navigate(cat === 'all' ? '/catalog' : `/catalog?category=${cat}`)
+        }
+      >
+        <ErrorBanner onRetry={() => setReloadNonce((n) => n + 1)} />
+      </StorefrontShell>
+    );
+  }
 
   if (!product) {
     return (

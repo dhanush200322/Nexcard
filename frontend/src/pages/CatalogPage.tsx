@@ -1,5 +1,5 @@
 import { SlidersHorizontal, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { StorefrontShell } from '../components/layout/StorefrontShell';
 import {
@@ -17,6 +17,8 @@ import { Button, Card, Drawer, Pagination, Select } from '../components/ui';
 import { useMarketplace } from '../context/useMarketplace';
 import { CATALOG_PRODUCTS } from '../data/mockCatalog';
 import { NAV_CATEGORIES, formatMoney } from '../data/mockStorefront';
+import { isLiveCatalogEnabled } from '../services/apiContract';
+import { fetchProducts, type PaginationMeta } from '../services/catalogApi';
 import type { ProductItem, StorefrontViewState } from '../types/storefront';
 import './CatalogPage.css';
 
@@ -28,9 +30,23 @@ export function CatalogPage() {
   const navigate = useNavigate();
   const { currency, cartCount, addToCart } = useMarketplace();
   const [searchParams, setSearchParams] = useSearchParams();
+  const liveApi = isLiveCatalogEnabled();
 
   const [addingProductId, setAddingProductId] = useState<string | null>(null);
-  const [viewState, setViewState] = useState<StorefrontViewState>('ready');
+  const [viewState, setViewState] = useState<StorefrontViewState>(
+    liveApi ? 'loading' : 'ready'
+  );
+  const [apiProducts, setApiProducts] = useState<ProductItem[]>([]);
+  const [apiPagination, setApiPagination] = useState<PaginationMeta>({
+    page: 1,
+    limit: PAGE_SIZE,
+    total: 0,
+    totalPages: 1,
+    hasNextPage: false,
+    hasPrevPage: false,
+  });
+  const [apiSellers, setApiSellers] = useState<string[]>([]);
+  const [reloadNonce, setReloadNonce] = useState(0);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
@@ -44,10 +60,70 @@ export function CatalogPage() {
   const rawPage = Number.parseInt(searchParams.get('page') ?? '1', 10);
   const currentPage = Number.isNaN(rawPage) || rawPage < 1 ? 1 : rawPage;
 
-  const uniqueSellers = useMemo(
-    () => Array.from(new Set(CATALOG_PRODUCTS.map((p) => p.sellerName))).sort(),
-    []
-  );
+  useEffect(() => {
+    if (!liveApi) return;
+    const controller = new AbortController();
+    fetchProducts({ limit: 50 }, controller.signal)
+      .then((res) => {
+        const sellers = Array.from(new Set(res.items.map((p) => p.sellerName))).sort();
+        setApiSellers(sellers);
+      })
+      .catch(() => {
+        // Seller dropdown falls back to current items' sellers if initial prefetch fails
+      });
+    return () => controller.abort();
+  }, [liveApi]);
+
+  useEffect(() => {
+    if (!liveApi) return;
+    const controller = new AbortController();
+    setViewState('loading');
+
+    fetchProducts(
+      {
+        q: searchQuery,
+        category: activeCategory,
+        seller: activeSeller,
+        minPrice,
+        maxPrice,
+        stock: stockFilter,
+        sort: sortBy,
+        page: currentPage,
+        limit: PAGE_SIZE,
+      },
+      controller.signal
+    )
+      .then((res) => {
+        setApiProducts(res.items);
+        setApiPagination(res.pagination);
+        setViewState('ready');
+      })
+      .catch((err: unknown) => {
+        if (err instanceof Error && err.name === 'AbortError') return;
+        setViewState('error');
+      });
+
+    return () => controller.abort();
+  }, [
+    liveApi,
+    searchQuery,
+    activeCategory,
+    activeSeller,
+    minPrice,
+    maxPrice,
+    stockFilter,
+    sortBy,
+    currentPage,
+    reloadNonce,
+  ]);
+
+  const uniqueSellers = useMemo(() => {
+    if (liveApi) {
+      if (apiSellers.length > 0) return apiSellers;
+      return Array.from(new Set(apiProducts.map((p) => p.sellerName))).sort();
+    }
+    return Array.from(new Set(CATALOG_PRODUCTS.map((p) => p.sellerName))).sort();
+  }, [apiProducts, apiSellers, liveApi]);
 
   function updateParams(updates: Record<string, string | null>, resetPage = true) {
     const next = new URLSearchParams(searchParams);
@@ -69,7 +145,8 @@ export function CatalogPage() {
     setViewState('ready');
   }
 
-  const filteredAndSorted = useMemo(() => {
+  const mockFilteredAndSorted = useMemo(() => {
+    if (liveApi) return [];
     const q = searchQuery.trim().toLowerCase();
     const min = minPrice !== '' ? Number(minPrice) : null;
     const max = maxPrice !== '' ? Number(maxPrice) : null;
@@ -119,14 +196,16 @@ export function CatalogPage() {
           return Number(Boolean(b.featured)) - Number(Boolean(a.featured));
       }
     });
-  }, [activeCategory, activeSeller, maxPrice, minPrice, searchQuery, sortBy, stockFilter]);
+  }, [activeCategory, activeSeller, liveApi, maxPrice, minPrice, searchQuery, sortBy, stockFilter]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredAndSorted.length / PAGE_SIZE));
+  const totalItems = liveApi ? apiPagination.total : mockFilteredAndSorted.length;
+  const totalPages = liveApi
+    ? Math.max(1, apiPagination.totalPages)
+    : Math.max(1, Math.ceil(mockFilteredAndSorted.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
-  const paginatedProducts = filteredAndSorted.slice(
-    (safePage - 1) * PAGE_SIZE,
-    safePage * PAGE_SIZE
-  );
+  const paginatedProducts = liveApi
+    ? apiProducts
+    : mockFilteredAndSorted.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const hasActiveFilters =
     activeCategory !== 'all' ||
@@ -140,7 +219,15 @@ export function CatalogPage() {
     NAV_CATEGORIES.find((c) => c.slug === activeCategory)?.label ?? 'All Marketplace Goods';
 
   const effectiveState: StorefrontViewState =
-    viewState === 'ready' && filteredAndSorted.length === 0 ? 'empty' : viewState;
+    viewState === 'ready' && totalItems === 0 ? 'empty' : viewState;
+
+  function handleRetry() {
+    if (liveApi) {
+      setReloadNonce((n) => n + 1);
+    } else {
+      setViewState('ready');
+    }
+  }
 
   function handleAddToCart(product: ProductItem) {
     setAddingProductId(product.id);
@@ -219,12 +306,12 @@ export function CatalogPage() {
             {activeCategory === 'all' ? 'Marketplace Catalog' : activeCategoryLabel}
           </h1>
           <p className="nc-catalog-count" role="status">
-            {filteredAndSorted.length === 0
+            {totalItems === 0
               ? '0 products found'
               : `Showing ${(safePage - 1) * PAGE_SIZE + 1}–${Math.min(
                   safePage * PAGE_SIZE,
-                  filteredAndSorted.length
-                )} of ${filteredAndSorted.length} curated products`}
+                  totalItems
+                )} of ${totalItems} curated products`}
           </p>
         </div>
 
@@ -337,9 +424,7 @@ export function CatalogPage() {
               onReset={handleClearAll}
             />
           )}
-          {effectiveState === 'error' && (
-            <ErrorBanner onRetry={() => setViewState('ready')} />
-          )}
+          {effectiveState === 'error' && <ErrorBanner onRetry={handleRetry} />}
           {effectiveState === 'ready' && (
             <>
               <div className="nc-catalog-grid">
@@ -390,7 +475,7 @@ export function CatalogPage() {
         side="left"
         footer={
           <Button variant="primary" fullWidth onClick={() => setMobileFiltersOpen(false)}>
-            Show {filteredAndSorted.length} Results
+            Show {totalItems} Results
           </Button>
         }
       >

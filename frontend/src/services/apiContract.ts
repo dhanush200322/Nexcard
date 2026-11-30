@@ -1,11 +1,42 @@
 /**
  * API Service Boundary (NexCart Implementation-Ready Master Documentation v1.3, Section 11).
- * Frontend currently operates in isolated demo mode (`DATA_SOURCE_MODE = 'demo-mock'`).
- * Do not connect directly to MongoDB from the browser; integrate via Express API when backend is ready.
+ * Catalog and category reads integrate with the Express API via `VITE_API_BASE_URL`;
+ * demo cart and unpaid demo orders remain isolated in `MarketplaceContext` for MVP.
+ * Never store MongoDB credentials or secrets in `VITE_` environment variables.
  */
-export const DATA_SOURCE_MODE = 'demo-mock' as const;
+export const DATA_SOURCE_MODE = 'api-catalog-hybrid' as const;
+
+const DEFAULT_API_BASE_URL = 'http://localhost:5000/api/v1';
+
+export function getApiBaseUrl(): string {
+  const configured = import.meta.env.VITE_API_BASE_URL?.trim();
+  const raw = configured && configured.length > 0 ? configured : DEFAULT_API_BASE_URL;
+  return raw.replace(/\/+$/, '');
+}
+
+export function buildApiUrl(endpointPath: string): string {
+  const base = getApiBaseUrl();
+  if (base.endsWith('/api/v1') && endpointPath.startsWith('/api/v1')) {
+    return `${base}${endpointPath.slice('/api/v1'.length)}`;
+  }
+  if (base.endsWith('/api') && endpointPath.startsWith('/api/v1')) {
+    return `${base}${endpointPath.slice('/api'.length)}`;
+  }
+  if (base.endsWith('/api') && endpointPath.startsWith('/api')) {
+    return `${base}${endpointPath.slice('/api'.length)}`;
+  }
+  return `${base}${endpointPath}`;
+}
+
+export function isLiveCatalogEnabled(): boolean {
+  return (
+    import.meta.env.MODE !== 'test' &&
+    import.meta.env.VITE_APP_MODE !== 'demo-mock'
+  );
+}
 
 export const API_ENDPOINTS = {
+  health: '/api/v1/health',
   auth: {
     register: '/api/v1/auth/register',
     login: '/api/v1/auth/login',
@@ -14,7 +45,7 @@ export const API_ENDPOINTS = {
   catalog: {
     categories: '/api/v1/categories',
     products: '/api/v1/products',
-    productBySlug: (slug: string) => `/api/v1/products/${slug}`,
+    productBySlug: (slug: string) => `/api/v1/products/${encodeURIComponent(slug)}`,
   },
   cart: {
     base: '/api/v1/cart',

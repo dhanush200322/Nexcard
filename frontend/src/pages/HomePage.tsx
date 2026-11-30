@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { StorefrontShell } from '../components/layout/StorefrontShell';
 import {
@@ -18,31 +18,86 @@ import { useMarketplace } from '../context/useMarketplace';
 import { CATALOG_PRODUCTS } from '../data/mockCatalog';
 import {
   FEATURED_CATEGORIES,
-  FEATURED_PRODUCTS,
   MARKETPLACE_GUARANTEES,
-  NEW_ARRIVAL_PRODUCTS,
   SELLER_SPOTLIGHT,
   VERIFIED_SELLERS,
   formatMoney,
 } from '../data/mockStorefront';
-import type { ProductItem, StorefrontViewState } from '../types/storefront';
+import { isLiveCatalogEnabled } from '../services/apiContract';
+import { fetchCategories, fetchProducts } from '../services/catalogApi';
+import type { CategoryItem, ProductItem, StorefrontViewState } from '../types/storefront';
+
+const CATEGORY_DISPLAY_ORDER = [
+  'electronics-tech',
+  'home-living',
+  'audio-studio',
+  'workstation-gear',
+];
 
 export function HomePage() {
   const navigate = useNavigate();
   const { currency, cartCount, addToCart } = useMarketplace();
+  const liveApi = isLiveCatalogEnabled();
 
+  const [categories, setCategories] = useState<CategoryItem[]>(
+    liveApi ? [] : FEATURED_CATEGORIES
+  );
+  const [catalogProducts, setCatalogProducts] = useState<ProductItem[]>(
+    liveApi ? [] : CATALOG_PRODUCTS
+  );
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [addingProductId, setAddingProductId] = useState<string | null>(null);
-  const [viewState, setViewState] = useState<StorefrontViewState>('ready');
+  const [viewState, setViewState] = useState<StorefrontViewState>(
+    liveApi ? 'loading' : 'ready'
+  );
+  const [reloadNonce, setReloadNonce] = useState(0);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!liveApi) return;
+
+    const controller = new AbortController();
+    setViewState('loading');
+
+    Promise.all([
+      fetchCategories(controller.signal),
+      fetchProducts({ limit: 24, sort: 'featured' }, controller.signal),
+    ])
+      .then(([cats, prodResult]) => {
+        const sortedCats = [...cats].sort((a, b) => {
+          const idxA = CATEGORY_DISPLAY_ORDER.indexOf(a.slug);
+          const idxB = CATEGORY_DISPLAY_ORDER.indexOf(b.slug);
+          return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
+        });
+        setCategories(sortedCats);
+        setCatalogProducts(prodResult.items);
+        setViewState('ready');
+      })
+      .catch((err: unknown) => {
+        if (err instanceof Error && err.name === 'AbortError') return;
+        setViewState('error');
+      });
+
+    return () => controller.abort();
+  }, [liveApi, reloadNonce]);
 
   const isFiltered = activeCategory !== 'all' || searchQuery.trim().length > 0;
 
+  const featuredProducts = useMemo(
+    () => catalogProducts.filter((p) => p.featured),
+    [catalogProducts]
+  );
+
+  const newArrivalProducts = useMemo(
+    () => catalogProducts.filter((p) => !p.featured),
+    [catalogProducts]
+  );
+
   const filteredCatalog = useMemo(() => {
-    if (!isFiltered) return FEATURED_PRODUCTS;
+    if (!isFiltered) return featuredProducts;
     const q = searchQuery.trim().toLowerCase();
-    return CATALOG_PRODUCTS.filter((product) => {
+    return catalogProducts.filter((product) => {
       const matchesCategory =
         activeCategory === 'all' || product.categorySlug === activeCategory;
       const matchesSearch =
@@ -52,12 +107,20 @@ export function HomePage() {
         product.visualTag.toLowerCase().includes(q);
       return matchesCategory && matchesSearch;
     });
-  }, [activeCategory, searchQuery, isFiltered]);
+  }, [activeCategory, catalogProducts, featuredProducts, isFiltered, searchQuery]);
 
   function handleResetFilters() {
     setActiveCategory('all');
     setSearchQuery('');
     setViewState('ready');
+  }
+
+  function handleRetry() {
+    if (liveApi) {
+      setReloadNonce((n) => n + 1);
+    } else {
+      setViewState('ready');
+    }
   }
 
   function handleAddToCart(product: ProductItem) {
@@ -109,7 +172,7 @@ export function HomePage() {
 
       <RevealSection>
         <CategoryGrid
-          categories={FEATURED_CATEGORIES}
+          categories={categories}
           onSelectCategory={(slug) => navigate(`/catalog?category=${slug}`)}
           onViewAll={() => navigate('/catalog')}
         />
@@ -139,9 +202,7 @@ export function HomePage() {
 
       {effectiveState === 'loading' && <LoadingSkeletonGrid />}
       {effectiveState === 'empty' && <EmptyState onReset={handleResetFilters} />}
-      {effectiveState === 'error' && (
-        <ErrorBanner onRetry={() => setViewState('ready')} />
-      )}
+      {effectiveState === 'error' && <ErrorBanner onRetry={handleRetry} />}
       {effectiveState === 'ready' && (
         <RevealSection>
           <FeaturedProductsGrid
@@ -157,7 +218,7 @@ export function HomePage() {
       {!isFiltered && effectiveState === 'ready' && (
         <RevealSection>
           <NewArrivalsSection
-            products={NEW_ARRIVAL_PRODUCTS}
+            products={newArrivalProducts}
             currency={currency}
             addingProductId={addingProductId}
             onAddToCart={handleAddToCart}

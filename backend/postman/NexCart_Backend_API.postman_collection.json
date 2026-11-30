@@ -1,0 +1,374 @@
+{
+  "info": {
+    "_postman_id": "4a55f169-c801-4504-a97d-fe08815142a9",
+    "name": "NexCart Backend API",
+    "description": "NexCart MERN Backend API verification suite covering Health, Categories, Products, and Error Handling.",
+    "schema": "https://schema.postman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health - GET /health",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Content-Type is application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });",
+              "pm.test('Health status is ok and MongoDB is connected', function () {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.success).to.eql(true);",
+              "  pm.expect(json.status).to.eql('ok');",
+              "  pm.expect(json.service).to.eql('nexcart-api');",
+              "  pm.expect(json.database).to.be.an('object');",
+              "  pm.expect(json.database.connected).to.eql(true);",
+              "  pm.expect(json.database.dbName).to.eql('nexcart_dev');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "Categories - GET /categories",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Content-Type is application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });",
+              "pm.test('Returns DB-backed categories with required fields', function () {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.success).to.eql(true);",
+              "  pm.expect(json.data).to.be.an('array').that.is.not.empty;",
+              "  pm.expect(json.meta.total).to.eql(json.data.length);",
+              "  pm.expect(json.data[0]).to.include.all.keys('_id', 'slug', 'name', 'verified', 'icon');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/categories"
+      }
+    },
+    {
+      "name": "Categories - Invalid Query Param (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });",
+              "pm.test('Invalid query param rejected with VALIDATION_ERROR', function () {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.success).to.eql(false);",
+              "  pm.expect(json.error.code).to.eql('VALIDATION_ERROR');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/categories?verified=invalid"
+      }
+    },
+    {
+      "name": "Products - List Page 1 (GET /products)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Content-Type is application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });",
+              "pm.test('Returns paginated products with metadata and required fields', function () {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.success).to.eql(true);",
+              "  pm.expect(json.data).to.be.an('array').with.lengthOf(6);",
+              "  pm.expect(json.pagination).to.eql({ page: 1, limit: 6, total: 12, totalPages: 2, hasNextPage: true, hasPrevPage: false });",
+              "  pm.expect(json.data[0]).to.include.all.keys('_id', 'slug', 'title', 'sellerName', 'categorySlug', 'priceUsd', 'stock');",
+              "  pm.environment.set('sampleProductObjectId', json.data[0]._id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/products?page=1&limit=6"
+      }
+    },
+    {
+      "name": "Products - Pagination Page 2",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Page 2 pagination flags are accurate', function () {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.data).to.be.an('array').with.lengthOf(6);",
+              "  pm.expect(json.pagination).to.eql({ page: 2, limit: 6, total: 12, totalPages: 2, hasNextPage: false, hasPrevPage: true });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/products?page=2&limit=6"
+      }
+    },
+    {
+      "name": "Products - Search (q=headphones)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Search returns matching product', function () {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.success).to.eql(true);",
+              "  pm.expect(json.data.length).to.be.above(0);",
+              "  pm.expect(json.data[0].title.toLowerCase()).to.include('headphones');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/products?q=headphones"
+      }
+    },
+    {
+      "name": "Products - Category Filter & Sort Asc",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Category filter & price_asc sorting work', function () {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.success).to.eql(true);",
+              "  pm.expect(json.data.length).to.be.above(0);",
+              "  for (let i = 0; i < json.data.length; i++) {",
+              "    pm.expect(json.data[i].categorySlug).to.eql('audio-studio');",
+              "    if (i > 0) pm.expect(json.data[i].priceUsd).to.be.at.least(json.data[i - 1].priceUsd);",
+              "  }",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/products?category=audio-studio&sort=price_asc"
+      }
+    },
+    {
+      "name": "Products - Empty Search Result",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Empty search returns empty array and total 0', function () {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.success).to.eql(true);",
+              "  pm.expect(json.data).to.be.an('array').that.is.empty;",
+              "  pm.expect(json.pagination.total).to.eql(0);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/products?q=nonexistent-xyz-999"
+      }
+    },
+    {
+      "name": "Products - Invalid Page & Limit (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });",
+              "pm.test('Invalid page/limit rejected with VALIDATION_ERROR', function () {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.success).to.eql(false);",
+              "  pm.expect(json.error.code).to.eql('VALIDATION_ERROR');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/products?page=0&limit=100"
+      }
+    },
+    {
+      "name": "Products - Invalid Price Range (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });",
+              "pm.test('Invalid price range rejected', function () {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.success).to.eql(false);",
+              "  pm.expect(json.error.code).to.eql('INVALID_PRICE_RANGE');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/products?minPrice=500&maxPrice=100"
+      }
+    },
+    {
+      "name": "Product Detail - By Slug (GET /products/:id)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Product detail returned by slug', function () {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.success).to.eql(true);",
+              "  pm.expect(json.data.slug).to.eql(pm.environment.get('sampleProductSlug'));",
+              "  pm.expect(json.data).to.include.all.keys('_id', 'title', 'sellerName', 'priceUsd', 'stock', 'specs');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/products/{{sampleProductSlug}}"
+      }
+    },
+    {
+      "name": "Product Detail - By ObjectId (GET /products/:id)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Product detail returned by ObjectId', function () {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.success).to.eql(true);",
+              "  pm.expect(json.data._id).to.eql(pm.environment.get('sampleProductObjectId'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/products/{{sampleProductObjectId}}"
+      }
+    },
+    {
+      "name": "Product Detail - Not Found (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 404', function () { pm.response.to.have.status(404); });",
+              "pm.test('Missing product returns PRODUCT_NOT_FOUND', function () {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.success).to.eql(false);",
+              "  pm.expect(json.error.code).to.eql('PRODUCT_NOT_FOUND');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/products/{{nonExistentProductId}}"
+      }
+    },
+    {
+      "name": "Product Detail - Invalid ID (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });",
+              "pm.test('Invalid product ID returns INVALID_ID', function () {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.success).to.eql(false);",
+              "  pm.expect(json.error.code).to.eql('INVALID_ID');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/products/{{invalidProductId}}"
+      }
+    },
+    {
+      "name": "Unknown Route - 404 Handler",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 404', function () { pm.response.to.have.status(404); });",
+              "pm.test('Unknown route returns NOT_FOUND', function () {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.success).to.eql(false);",
+              "  pm.expect(json.error.code).to.eql('NOT_FOUND');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/does-not-exist"
+      }
+    }
+  ]
+}
