@@ -8,6 +8,7 @@ import type {
   ToastMessage,
 } from '../types/marketplace';
 import type { CurrencyCode, ProductItem } from '../types/storefront';
+import type { WishlistItemDto } from '../services/wishlistApi';
 
 export interface RemoteShippingAddress {
   fullName: string;
@@ -54,6 +55,18 @@ export interface MarketplaceContextValue {
   toasts: ToastMessage[];
   pushToast: (toast: Omit<ToastMessage, 'id'>) => void;
   dismissToast: (id: string) => void;
+  authModalOpen: boolean;
+  openAuthModal: () => void;
+  closeAuthModal: () => void;
+  wishlistItems: WishlistItemDto[];
+  wishlistCount: number;
+  wishlistLoading: boolean;
+  wishlistError: string | null;
+  isProductSaved: (productId: string) => boolean;
+  isWishlistPending: (productId: string) => boolean;
+  toggleWishlist: (product: { id: string; slug?: string; title: string }) => Promise<void>;
+  removeFromWishlist: (productId: string) => Promise<void>;
+  refreshWishlist: () => Promise<void>;
 }
 
 export const MarketplaceContext = createContext<MarketplaceContextValue | null>(null);

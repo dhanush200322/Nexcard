@@ -1,4 +1,4 @@
-import { Bell, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
+import { Bell, Heart, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, Button } from '../ui';
@@ -8,6 +8,7 @@ interface HeaderProps {
   searchQuery: string;
   onSearchSubmit: (query: string) => void;
   demoCartCount: number;
+  wishlistCount?: number;
   onOpenCartDrawer?: () => void;
   onOpenAuthModal?: () => void;
   onOpenNotificationsDrawer?: () => void;
@@ -20,6 +21,7 @@ export function Header({
   searchQuery,
   onSearchSubmit,
   demoCartCount,
+  wishlistCount = 0,
   onOpenCartDrawer,
   onOpenAuthModal,
   onOpenNotificationsDrawer,
@@ -106,6 +108,10 @@ export function Header({
             <Link to="/catalog" className="nc-nav-link nc-desktop-only">
               Catalog
             </Link>
+            <Link to="/wishlist" className="nc-nav-link nc-desktop-only">
+              <Heart size={14} aria-hidden="true" style={{ marginRight: '4px', verticalAlign: '-2px' }} />
+              Wishlist{wishlistCount > 0 ? ` (${wishlistCount})` : ''}
+            </Link>
             <Link to="/orders" className="nc-nav-link nc-desktop-only">
               Orders
             </Link>
@@ -169,6 +175,13 @@ export function Header({
               onClick={() => setMobileMenuOpen(false)}
             >
               Catalog
+            </Link>
+            <Link
+              to="/wishlist"
+              className="nc-drawer-link"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              Wishlist{wishlistCount > 0 ? ` (${wishlistCount})` : ''}
             </Link>
             <Link
               to="/orders"

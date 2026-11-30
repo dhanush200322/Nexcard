@@ -1,5 +1,6 @@
 import {
   CheckCircle2,
+  Heart,
   LockKeyhole,
   MapPin,
   Minus,
@@ -34,7 +35,14 @@ import './ProductDetailPage.css';
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
-  const { currency, cartCount, addToCart } = useMarketplace();
+  const {
+    currency,
+    cartCount,
+    addToCart,
+    isProductSaved,
+    isWishlistPending,
+    toggleWishlist,
+  } = useMarketplace();
   const liveApi = isLiveCatalogEnabled();
 
   const mockProduct = useMemo(
@@ -362,6 +370,22 @@ export function ProductDetailPage() {
                   : `Add to Cart — ${formatMoney(product.priceUsd * quantity, currency)}`}
             </Button>
           </div>
+
+          <Button
+            type="button"
+            variant={isProductSaved(product.id) ? 'soft' : 'secondary'}
+            fullWidth
+            loading={isWishlistPending(product.id)}
+            aria-pressed={isProductSaved(product.id)}
+            onClick={() => void toggleWishlist(product)}
+          >
+            <Heart
+              size={16}
+              fill={isProductSaved(product.id) ? 'currentColor' : 'none'}
+              aria-hidden="true"
+            />
+            <span>{isProductSaved(product.id) ? 'Saved in Wishlist' : 'Save to Wishlist'}</span>
+          </Button>
 
           <ul className="nc-pdp-trust-list">
             <li>

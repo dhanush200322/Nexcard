@@ -44,10 +44,13 @@ export function StorefrontShell({
     refreshNotifications,
     markNotificationRead,
     markAllNotificationsRead,
+    wishlistCount,
+    authModalOpen,
+    openAuthModal,
+    closeAuthModal,
   } = useMarketplace();
 
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
-  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   return (
@@ -57,8 +60,9 @@ export function StorefrontShell({
         searchQuery={searchQuery}
         onSearchSubmit={onSearchSubmit}
         demoCartCount={cartCount}
+        wishlistCount={wishlistCount}
         onOpenCartDrawer={() => setCartDrawerOpen(true)}
-        onOpenAuthModal={() => setAuthModalOpen(true)}
+        onOpenAuthModal={openAuthModal}
         onOpenNotificationsDrawer={() => setNotificationsOpen(true)}
         unreadNotifications={unreadNotificationCount}
         activeUserLabel={session.role === 'guest' ? 'Sign In' : session.name}
@@ -88,7 +92,7 @@ export function StorefrontShell({
 
       <AuthModal
         open={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
+        onClose={closeAuthModal}
       />
 
       <NotificationsDrawer

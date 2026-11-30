@@ -440,6 +440,114 @@
       }
     },
     {
+      "name": "Wishlist - Unauthorized GET /wishlist (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 401', function () { pm.response.to.have.status(401); });",
+              "pm.test('UNAUTHORIZED returned', function () { pm.expect(pm.response.json().error.code).to.eql('UNAUTHORIZED'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/wishlist"
+      }
+    },
+    {
+      "name": "Wishlist - Save Product (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('Saved studio-wireless-headphones', function () { pm.expect(pm.response.json().data.slug).to.eql('studio-wireless-headphones'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{authToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"productId\":\"studio-wireless-headphones\"}" },
+        "url": "{{baseUrl}}/wishlist"
+      }
+    },
+    {
+      "name": "Wishlist - Duplicate Save Idempotent (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('alreadySaved is true', function () { pm.expect(pm.response.json().data.alreadySaved).to.eql(true); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{authToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"productId\":\"studio-wireless-headphones\"}" },
+        "url": "{{baseUrl}}/wishlist"
+      }
+    },
+    {
+      "name": "Wishlist - Get Customer Wishlist (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Returns 1 saved item', function () { pm.expect(pm.response.json().data.length).to.eql(1); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+        "url": "{{baseUrl}}/wishlist"
+      }
+    },
+    {
+      "name": "Wishlist - Remove Saved Product (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Removed from wishlist', function () { pm.expect(pm.response.json().meta.savedProductIds.length).to.eql(0); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+        "url": "{{baseUrl}}/wishlist/studio-wireless-headphones"
+      }
+    },
+    {
       "name": "Cart - Unauthorized GET /cart (401)",
       "event": [
         {

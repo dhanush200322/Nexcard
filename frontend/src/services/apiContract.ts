@@ -74,6 +74,11 @@ export const API_ENDPOINTS = {
     products: '/api/v1/seller/products',
     uploadProductImage: '/api/v1/seller/uploads/product-image',
   },
+  wishlist: {
+    base: '/api/v1/wishlist',
+    item: (productId: string) => `/api/v1/wishlist/${encodeURIComponent(productId)}`,
+    check: (productId: string) => `/api/v1/wishlist/check/${encodeURIComponent(productId)}`,
+  },
   admin: {
     moderateProductStatus: (id: string) => `/api/v1/admin/products/${id}/status`,
   },

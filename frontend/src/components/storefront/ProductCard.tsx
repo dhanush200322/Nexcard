@@ -1,5 +1,6 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Heart } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useMarketplace } from '../../context/useMarketplace';
 import { formatMoney } from '../../data/mockStorefront';
 import type { CurrencyCode, ProductItem } from '../../types/storefront';
 import { Button, FallbackImage, RatingSummary } from '../ui';
@@ -19,27 +20,42 @@ export function ProductCard({
   isAdding = false,
   onAddToCart,
 }: ProductCardProps) {
+  const { isProductSaved, isWishlistPending, toggleWishlist } = useMarketplace();
   const outOfStock = product.stock <= 0;
   const detailUrl = `/products/${product.slug}`;
   const variantCount = product.variants?.length ?? 0;
+  const saved = isProductSaved(product.id);
+  const savingWishlist = isWishlistPending(product.id);
 
   return (
     <article className="nc-card nc-product-card">
-      <Link to={detailUrl} className="nc-product-media" aria-label={`View ${product.title}`}>
-        <FallbackImage
-          src={product.imageUrl}
-          alt={product.title}
-          fallbackKind={product.visualKind}
-        />
-        <span className="nc-product-hover-reveal" aria-hidden="true">
-          <span>
-            {variantCount > 1 ? `${variantCount} finishes` : 'Studio piece'}
+      <div className="nc-product-media-wrap">
+        <Link to={detailUrl} className="nc-product-media" aria-label={`View ${product.title}`}>
+          <FallbackImage
+            src={product.imageUrl}
+            alt={product.title}
+            fallbackKind={product.visualKind}
+          />
+          <span className="nc-product-hover-reveal" aria-hidden="true">
+            <span>
+              {variantCount > 1 ? `${variantCount} finishes` : 'Studio piece'}
+            </span>
+            <span className="nc-product-reveal-cta">
+              View details <ArrowRight size={13} />
+            </span>
           </span>
-          <span className="nc-product-reveal-cta">
-            View details <ArrowRight size={13} />
-          </span>
-        </span>
-      </Link>
+        </Link>
+        <button
+          type="button"
+          className={`nc-wishlist-icon-btn ${saved ? 'is-saved' : ''}`}
+          aria-label={saved ? `Remove ${product.title} from wishlist` : `Save ${product.title} to wishlist`}
+          aria-pressed={saved}
+          disabled={savingWishlist}
+          onClick={() => void toggleWishlist(product)}
+        >
+          <Heart size={16} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
+        </button>
+      </div>
 
       <div className="nc-product-body">
         <div className="nc-product-meta">

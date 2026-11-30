@@ -23,6 +23,9 @@ const SellerWorkspacePage = lazy(() =>
 const AdminWorkspacePage = lazy(() =>
   import('./pages/AdminWorkspacePage').then((m) => ({ default: m.AdminWorkspacePage }))
 );
+const WishlistPage = lazy(() =>
+  import('./pages/WishlistPage').then((m) => ({ default: m.WishlistPage }))
+);
 
 function RouteLoadingFallback() {
   return (
@@ -62,6 +65,7 @@ export function App() {
             <Route path="/cart" element={<CartPage />} />
             <Route path="/checkout" element={<DemoCheckoutPage />} />
             <Route path="/orders" element={<OrdersPage />} />
+            <Route path="/wishlist" element={<WishlistPage />} />
             <Route path="/seller" element={<SellerWorkspacePage />} />
             <Route path="/admin" element={<AdminWorkspacePage />} />
             <Route path="*" element={<HomePage />} />

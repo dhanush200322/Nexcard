@@ -13,6 +13,7 @@ import { healthRouter } from './routes/healthRoutes.js';
 import { notificationRouter } from './routes/notificationRoutes.js';
 import { orderRouter } from './routes/orderRoutes.js';
 import { sellerRouter } from './routes/sellerRoutes.js';
+import { wishlistRouter } from './routes/wishlistRoutes.js';
 
 export function createApp() {
   const app = express();
@@ -62,6 +63,7 @@ export function createApp() {
   app.use('/api', notificationRouter);
   app.use('/api', sellerRouter);
   app.use('/api', adminRouter);
+  app.use('/api', wishlistRouter);
 
   app.use('/api/v1', healthRouter);
   app.use('/api/v1', catalogRouter);
@@ -71,6 +73,7 @@ export function createApp() {
   app.use('/api/v1', notificationRouter);
   app.use('/api/v1', sellerRouter);
   app.use('/api/v1', adminRouter);
+  app.use('/api/v1', wishlistRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

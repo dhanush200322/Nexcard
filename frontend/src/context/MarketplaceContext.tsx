@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { io } from 'socket.io-client';
 import { formatMoney } from '../data/mockStorefront';
 import {
@@ -26,6 +26,12 @@ import {
   markAllNotificationsReadApi,
   markNotificationReadApi,
 } from '../services/notificationApi';
+import {
+  addWishlistItem,
+  fetchWishlist,
+  removeWishlistItem,
+  type WishlistItemDto,
+} from '../services/wishlistApi';
 import type {
   AppNotification,
   CartLineItem,
@@ -84,6 +90,16 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationsError, setNotificationsError] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [wishlistItems, setWishlistItems] = useState<WishlistItemDto[]>([]);
+  const [savedProductIds, setSavedProductIds] = useState<string[]>([]);
+  const [wishlistLoading, setWishlistLoading] = useState(false);
+  const [wishlistError, setWishlistError] = useState<string | null>(null);
+  const [pendingWishlistIds, setPendingWishlistIds] = useState<string[]>([]);
+  const pendingWishlistRef = useRef<Set<string>>(new Set());
+
+  const openAuthModal = useCallback(() => setAuthModalOpen(true), []);
+  const closeAuthModal = useCallback(() => setAuthModalOpen(false), []);
 
   const formatPrice = useCallback(
     (amountUsd: number) => formatMoney(amountUsd, currency),
@@ -116,18 +132,48 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
   }, [authToken, liveApi]);
 
   const syncAccountData = useCallback(async (token: string) => {
-    const [cartRes, ordersRes, notifRes] = await Promise.all([
+    const [cartRes, ordersRes, notifRes, wishlistRes] = await Promise.all([
       fetchServerCart(token),
       fetchServerOrders(token),
       fetchNotifications(token, { limit: 30 }).catch(() => ({
         items: [] as AppNotification[],
         unreadCount: 0,
       })),
+      fetchWishlist(token, { limit: 50 }).catch(() => ({
+        items: [] as WishlistItemDto[],
+        savedProductIds: [] as string[],
+        total: 0,
+      })),
     ]);
     setCartItems(cartRes.items);
     setOrders(ordersRes);
     setNotifications(notifRes.items);
+    setWishlistItems(wishlistRes.items);
+    setSavedProductIds(wishlistRes.savedProductIds);
+    setWishlistError(null);
   }, []);
+
+  const refreshWishlist = useCallback(async () => {
+    if (!authToken) {
+      setWishlistItems([]);
+      setSavedProductIds([]);
+      setWishlistError(null);
+      return;
+    }
+    setWishlistLoading(true);
+    setWishlistError(null);
+    try {
+      const feed = await fetchWishlist(authToken, { limit: 50 });
+      setWishlistItems(feed.items);
+      setSavedProductIds(feed.savedProductIds);
+    } catch (err) {
+      setWishlistError(
+        err instanceof Error ? err.message : 'Unable to load your wishlist'
+      );
+    } finally {
+      setWishlistLoading(false);
+    }
+  }, [authToken]);
 
   useEffect(() => {
     if (!liveApi || !authToken) return;
@@ -265,6 +311,9 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       setOrders(liveApi ? [] : INITIAL_DEMO_ORDERS);
       setNotifications(liveApi ? [] : INITIAL_NOTIFICATIONS);
       setNotificationsError(null);
+      setWishlistItems([]);
+      setSavedProductIds([]);
+      setWishlistError(null);
       pushToast({ variant: 'info', title: 'Signed out of account' });
     } finally {
       setAuthLoading(false);
@@ -568,6 +617,101 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     [notifications]
   );
 
+  const isProductSaved = useCallback(
+    (productId: string) => savedProductIds.includes(productId),
+    [savedProductIds]
+  );
+
+  const isWishlistPending = useCallback(
+    (productId: string) => pendingWishlistIds.includes(productId),
+    [pendingWishlistIds]
+  );
+
+  const toggleWishlist = useCallback(
+    async (product: { id: string; slug?: string; title: string }) => {
+      if (!authToken) {
+        openAuthModal();
+        pushToast({
+          variant: 'info',
+          title: 'Sign in to save items',
+          message: `Sign in to add ${product.title} to your wishlist.`,
+        });
+        return;
+      }
+
+      if (pendingWishlistRef.current.has(product.id)) {
+        return;
+      }
+
+      pendingWishlistRef.current.add(product.id);
+      setPendingWishlistIds(Array.from(pendingWishlistRef.current));
+      const currentlySaved = savedProductIds.includes(product.id);
+
+      try {
+        if (currentlySaved) {
+          const res = await removeWishlistItem(authToken, product.id);
+          setSavedProductIds(res.savedProductIds);
+          setWishlistItems((prev) =>
+            prev.filter((item) => item.productId !== product.id)
+          );
+          pushToast({
+            variant: 'info',
+            title: 'Removed from Wishlist',
+            message: product.title,
+          });
+        } else {
+          const res = await addWishlistItem(authToken, product.id);
+          setSavedProductIds(res.savedProductIds);
+          void fetchWishlist(authToken, { limit: 50 })
+            .then((feed) => setWishlistItems(feed.items))
+            .catch(() => undefined);
+          pushToast({
+            variant: 'success',
+            title: 'Saved to Wishlist',
+            message: product.title,
+          });
+        }
+      } catch (err) {
+        pushToast({
+          variant: 'error',
+          title: 'Wishlist update failed',
+          message: err instanceof Error ? err.message : 'Please try again.',
+        });
+      } finally {
+        pendingWishlistRef.current.delete(product.id);
+        setPendingWishlistIds(Array.from(pendingWishlistRef.current));
+      }
+    },
+    [authToken, openAuthModal, pushToast, savedProductIds]
+  );
+
+  const removeFromWishlist = useCallback(
+    async (productId: string) => {
+      if (!authToken || pendingWishlistRef.current.has(productId)) return;
+      pendingWishlistRef.current.add(productId);
+      setPendingWishlistIds(Array.from(pendingWishlistRef.current));
+
+      try {
+        const res = await removeWishlistItem(authToken, productId);
+        setSavedProductIds(res.savedProductIds);
+        setWishlistItems((prev) =>
+          prev.filter((item) => item.productId !== productId)
+        );
+        pushToast({ variant: 'info', title: 'Removed from Wishlist' });
+      } catch (err) {
+        pushToast({
+          variant: 'error',
+          title: 'Could not remove saved item',
+          message: err instanceof Error ? err.message : 'Please try again.',
+        });
+      } finally {
+        pendingWishlistRef.current.delete(productId);
+        setPendingWishlistIds(Array.from(pendingWishlistRef.current));
+      }
+    },
+    [authToken, pushToast]
+  );
+
   const value = useMemo(
     () => ({
       currency,
@@ -602,6 +746,18 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       toasts,
       pushToast,
       dismissToast,
+      authModalOpen,
+      openAuthModal,
+      closeAuthModal,
+      wishlistItems,
+      wishlistCount: savedProductIds.length,
+      wishlistLoading,
+      wishlistError,
+      isProductSaved,
+      isWishlistPending,
+      toggleWishlist,
+      removeFromWishlist,
+      refreshWishlist,
     }),
     [
       currency,
@@ -635,6 +791,18 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       toasts,
       pushToast,
       dismissToast,
+      authModalOpen,
+      openAuthModal,
+      closeAuthModal,
+      wishlistItems,
+      savedProductIds.length,
+      wishlistLoading,
+      wishlistError,
+      isProductSaved,
+      isWishlistPending,
+      toggleWishlist,
+      removeFromWishlist,
+      refreshWishlist,
     ]
   );
 

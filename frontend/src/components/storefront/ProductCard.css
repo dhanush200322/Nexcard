@@ -19,6 +19,57 @@
   transform: scale(1.03);
 }
 
+.nc-product-media-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.nc-wishlist-icon-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--nc-border);
+  background-color: rgba(255, 255, 255, 0.94);
+  color: var(--nc-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--nc-shadow-card);
+  transition:
+    color var(--nc-motion-fast) ease,
+    border-color var(--nc-motion-fast) ease,
+    background-color var(--nc-motion-fast) ease,
+    transform var(--nc-motion-fast) ease;
+}
+
+.nc-wishlist-icon-btn:hover:not(:disabled) {
+  color: var(--nc-brand-primary);
+  border-color: var(--nc-brand-primary);
+  background-color: var(--nc-surface);
+  transform: scale(1.04);
+}
+
+.nc-wishlist-icon-btn.is-saved {
+  color: var(--nc-brand-primary);
+  background-color: var(--nc-brand-soft);
+  border-color: var(--nc-brand-primary);
+}
+
+.nc-wishlist-icon-btn:focus-visible {
+  outline: 2px solid var(--nc-brand-primary);
+  outline-offset: 2px;
+}
+
+.nc-wishlist-icon-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 .nc-product-media {
   position: relative;
   display: block;
