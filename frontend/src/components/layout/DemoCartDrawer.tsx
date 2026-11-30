@@ -1,7 +1,7 @@
-import { Minus, Plus, ShieldAlert, Trash2 } from 'lucide-react';
+import { Minus, Plus, ShieldAlert, Trash2, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { formatMoney } from '../../data/mockStorefront';
-import type { CartLineItem } from '../../types/marketplace';
+import type { CartLineItem, CartReconciliationNotice } from '../../types/marketplace';
 import type { CurrencyCode } from '../../types/storefront';
 import { Badge, Button, Drawer, FallbackImage } from '../ui';
 import './DemoCartDrawer.css';
@@ -12,6 +12,8 @@ interface DemoCartDrawerProps {
   items: CartLineItem[];
   currency: CurrencyCode;
   subtotalUsd: number;
+  notices?: CartReconciliationNotice[];
+  onDismissNotice?: (productId: string, type: CartReconciliationNotice['type']) => void;
   onUpdateQuantity: (productId: string, quantity: number, variant?: string) => void;
   onRemoveItem: (productId: string, variant?: string) => void;
   onClearCart: () => void;
@@ -23,6 +25,8 @@ export function DemoCartDrawer({
   items,
   currency,
   subtotalUsd,
+  notices = [],
+  onDismissNotice,
   onUpdateQuantity,
   onRemoveItem,
   onClearCart,
@@ -78,6 +82,35 @@ export function DemoCartDrawer({
       title={`Demo Cart (${items.reduce((s, i) => s + i.quantity, 0)})`}
       footer={footer}
     >
+      {notices.length > 0 && (
+        <div className="nc-cart-reconcile-stack" role="status" aria-live="polite">
+          {notices.map((notice) => (
+            <div key={`${notice.productId}:${notice.type}`} className="nc-cart-reconcile-banner">
+              <div className="nc-cart-reconcile-copy">
+                <strong>
+                  {notice.type === 'price_changed'
+                    ? 'Price updated'
+                    : notice.type === 'stock_clamped'
+                      ? 'Quantity adjusted'
+                      : 'Item removed'}
+                </strong>
+                <span>{notice.message}</span>
+              </div>
+              {onDismissNotice && (
+                <button
+                  type="button"
+                  className="nc-cart-reconcile-dismiss"
+                  aria-label={`Dismiss ${notice.title} notice`}
+                  onClick={() => onDismissNotice(notice.productId, notice.type)}
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
       {items.length === 0 ? (
         <div className="nc-cart-empty">
           <p className="nc-cart-empty-title">Your Demo Cart is empty</p>

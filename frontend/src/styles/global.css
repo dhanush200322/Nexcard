@@ -171,3 +171,56 @@ a {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Cart Reconciliation Notices */
+.nc-cart-reconcile-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nc-space-2);
+  margin-bottom: var(--nc-space-3);
+}
+
+.nc-cart-reconcile-banner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--nc-space-3);
+  padding: var(--nc-space-3);
+  border-radius: var(--nc-radius-sm);
+  border: 1px solid var(--nc-warning);
+  background-color: var(--nc-surface);
+  color: var(--nc-text-primary);
+  font-size: 13px;
+}
+
+.nc-cart-reconcile-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nc-cart-reconcile-copy strong {
+  color: var(--nc-warning);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.nc-cart-reconcile-dismiss {
+  border: 1px solid var(--nc-border);
+  background: transparent;
+  color: var(--nc-text-secondary);
+  border-radius: var(--nc-radius-sm);
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.nc-cart-reconcile-dismiss:hover {
+  color: var(--nc-text-primary);
+  border-color: var(--nc-text-secondary);
+}

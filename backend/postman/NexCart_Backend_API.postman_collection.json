@@ -786,6 +786,7 @@
               "  const json = pm.response.json();",
               "  pm.expect(json.data).to.be.an('array').with.lengthOf(1);",
               "  pm.expect(json.data[0].id).to.eql(pm.environment.get('createdOrderId'));",
+              "  pm.expect(json.pagination).to.have.property('totalPages');",
               "});"
             ]
           }
@@ -806,7 +807,11 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-              "pm.test('Order detail returned', function () { pm.expect(pm.response.json().data.id).to.eql(pm.environment.get('createdOrderId')); });"
+              "pm.test('Order detail returned with item lineStatus', function () {",
+              "  const data = pm.response.json().data;",
+              "  pm.expect(data.id).to.eql(pm.environment.get('createdOrderId'));",
+              "  pm.expect(data.items[0]).to.have.property('lineStatus');",
+              "});"
             ]
           }
         }
@@ -815,6 +820,26 @@
         "method": "GET",
         "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
         "url": "{{baseUrl}}/orders/{{createdOrderId}}"
+      }
+    },
+    {
+      "name": "Cart - Get Cart Includes Notices Array (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Cart payload includes notices array', function () { pm.expect(pm.response.json().data.notices).to.be.an('array'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+        "url": "{{baseUrl}}/cart"
       }
     },
     {

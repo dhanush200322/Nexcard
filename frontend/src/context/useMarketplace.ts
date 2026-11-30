@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react';
 import type {
   AppNotification,
   CartLineItem,
+  CartReconciliationNotice,
   DemoOrder,
   DemoRole,
   DemoUserSession,
@@ -35,6 +36,9 @@ export interface MarketplaceContextValue {
   cartItems: CartLineItem[];
   cartCount: number;
   cartSubtotalUsd: number;
+  cartNotices: CartReconciliationNotice[];
+  dismissCartNotice: (productId: string, type: CartReconciliationNotice['type']) => void;
+  clearCartNotices: () => void;
   addToCart: (product: ProductItem, quantity?: number, variant?: string) => void;
   updateCartQuantity: (productId: string, quantity: number, variant?: string) => void;
   removeFromCart: (productId: string, variant?: string) => void;

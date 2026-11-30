@@ -35,6 +35,7 @@ import {
 import type {
   AppNotification,
   CartLineItem,
+  CartReconciliationNotice,
   DemoOrder,
   DemoRole,
   DemoUserSession,
@@ -81,6 +82,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
   const [cartItems, setCartItems] = useState<CartLineItem[]>(
     liveApi ? [] : INITIAL_DEMO_CART
   );
+  const [cartNotices, setCartNotices] = useState<CartReconciliationNotice[]>([]);
   const [orders, setOrders] = useState<DemoOrder[]>(
     liveApi ? [] : INITIAL_DEMO_ORDERS
   );
@@ -131,6 +133,29 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     }
   }, [authToken, liveApi]);
 
+  const mergeCartNotices = useCallback((incoming?: CartReconciliationNotice[]) => {
+    if (!incoming || incoming.length === 0) return;
+    setCartNotices((prev) => {
+      const map = new Map<string, CartReconciliationNotice>();
+      for (const n of prev) map.set(`${n.productId}:${n.type}`, n);
+      for (const n of incoming) map.set(`${n.productId}:${n.type}`, n);
+      return Array.from(map.values());
+    });
+  }, []);
+
+  const dismissCartNotice = useCallback(
+    (productId: string, type: CartReconciliationNotice['type']) => {
+      setCartNotices((prev) =>
+        prev.filter((n) => !(n.productId === productId && n.type === type))
+      );
+    },
+    []
+  );
+
+  const clearCartNotices = useCallback(() => {
+    setCartNotices([]);
+  }, []);
+
   const syncAccountData = useCallback(async (token: string) => {
     const [cartRes, ordersRes, notifRes, wishlistRes] = await Promise.all([
       fetchServerCart(token),
@@ -146,12 +171,15 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       })),
     ]);
     setCartItems(cartRes.items);
+    if (cartRes.notices && cartRes.notices.length > 0) {
+      mergeCartNotices(cartRes.notices);
+    }
     setOrders(ordersRes);
     setNotifications(notifRes.items);
     setWishlistItems(wishlistRes.items);
     setSavedProductIds(wishlistRes.savedProductIds);
     setWishlistError(null);
-  }, []);
+  }, [mergeCartNotices]);
 
   const refreshWishlist = useCallback(async () => {
     if (!authToken) {
@@ -308,6 +336,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       }
       setSession(liveApi ? ROLE_DEFAULTS.guest : ROLE_DEFAULTS.customer);
       setCartItems(liveApi ? [] : INITIAL_DEMO_CART);
+      setCartNotices([]);
       setOrders(liveApi ? [] : INITIAL_DEMO_ORDERS);
       setNotifications(liveApi ? [] : INITIAL_NOTIFICATIONS);
       setNotificationsError(null);
@@ -372,7 +401,10 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
           quantity,
           variant: chosenVariant,
         })
-          .then((res) => setCartItems(res.items))
+          .then((res) => {
+            setCartItems(res.items);
+            mergeCartNotices(res.notices);
+          })
           .catch((err: unknown) => {
             pushToast({
               variant: 'error',
@@ -418,14 +450,17 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
         ];
       });
     },
-    [authToken, pushToast]
+    [authToken, mergeCartNotices, pushToast]
   );
 
   const updateCartQuantity = useCallback(
     (productId: string, quantity: number, variant?: string) => {
       if (authToken) {
         void updateServerCartItem(authToken, productId, { quantity, variant })
-          .then((res) => setCartItems(res.items))
+          .then((res) => {
+            setCartItems(res.items);
+            mergeCartNotices(res.notices);
+          })
           .catch((err: unknown) => {
             pushToast({
               variant: 'error',
@@ -451,14 +486,17 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
           .filter((item) => item.quantity > 0)
       );
     },
-    [authToken, pushToast]
+    [authToken, mergeCartNotices, pushToast]
   );
 
   const removeFromCart = useCallback(
     (productId: string, variant?: string) => {
       if (authToken) {
         void removeServerCartItem(authToken, productId, variant)
-          .then((res) => setCartItems(res.items))
+          .then((res) => {
+            setCartItems(res.items);
+            mergeCartNotices(res.notices);
+          })
           .catch((err: unknown) => {
             pushToast({
               variant: 'error',
@@ -479,10 +517,11 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
         )
       );
     },
-    [authToken, pushToast]
+    [authToken, mergeCartNotices, pushToast]
   );
 
   const clearCart = useCallback(() => {
+    setCartNotices([]);
     if (authToken) {
       void clearServerCart(authToken)
         .then((res) => setCartItems(res.items))
@@ -729,6 +768,9 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       cartItems,
       cartCount,
       cartSubtotalUsd,
+      cartNotices,
+      dismissCartNotice,
+      clearCartNotices,
       addToCart,
       updateCartQuantity,
       removeFromCart,
@@ -774,6 +816,9 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       cartItems,
       cartCount,
       cartSubtotalUsd,
+      cartNotices,
+      dismissCartNotice,
+      clearCartNotices,
       addToCart,
       updateCartQuantity,
       removeFromCart,

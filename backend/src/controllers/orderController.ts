@@ -26,6 +26,7 @@ function formatOrder(order: IOrder | (Record<string, unknown> & { _id: unknown }
           sellerName: item.sellerName,
           unitPriceUsd: item.unitPriceUsd,
           quantity: item.quantity,
+          lineStatus: item.lineStatus ?? order.status,
           variant: item.variant,
           imageUrl: item.imageUrl,
         }))

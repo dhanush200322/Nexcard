@@ -17,6 +17,31 @@ const VALID_LINE_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   Delivered: [],
 };
 
+const ORDER_STATUS_RANK: Record<OrderStatus, number> = {
+  Placed: 0,
+  Confirmed: 1,
+  Shipped: 2,
+  Delivered: 3,
+};
+
+function computeAggregateOrderStatus(
+  items: Array<{ lineStatus?: OrderStatus }>,
+  fallback: OrderStatus
+): OrderStatus {
+  if (items.length === 0) return fallback;
+  let minRank = ORDER_STATUS_RANK.Delivered;
+  let result: OrderStatus = 'Delivered';
+  for (const item of items) {
+    const st: OrderStatus = item.lineStatus ?? fallback;
+    const rank = ORDER_STATUS_RANK[st] ?? 0;
+    if (rank < minRank) {
+      minRank = rank;
+      result = st;
+    }
+  }
+  return result;
+}
+
 function slugifyTitle(title: string): string {
   const base = title
     .toLowerCase()
@@ -486,7 +511,7 @@ export async function updateSellerOrderLineStatus(
     }
 
     line.lineStatus = status;
-    order.status = status;
+    order.status = computeAggregateOrderStatus(order.items, order.status);
     await order.save();
 
     await recordAuditLog({
@@ -520,6 +545,7 @@ export async function updateSellerOrderLineStatus(
         orderNumber: order.orderNumber,
         productId,
         lineStatus: line.lineStatus,
+        orderStatus: order.status,
       },
     });
   } catch (err) {

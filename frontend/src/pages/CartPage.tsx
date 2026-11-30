@@ -1,4 +1,4 @@
-import { LockKeyhole, Minus, Plus, ShieldAlert, Trash2 } from 'lucide-react';
+import { LockKeyhole, Minus, Plus, ShieldAlert, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { StorefrontShell } from '../components/layout/StorefrontShell';
@@ -15,6 +15,8 @@ export function CartPage() {
     cartItems,
     cartCount,
     cartSubtotalUsd,
+    cartNotices,
+    dismissCartNotice,
     currency,
     updateCartQuantity,
     removeFromCart,
@@ -48,6 +50,38 @@ export function CartPage() {
           </Button>
         )}
       </header>
+
+      {cartNotices.length > 0 && (
+        <div
+          className="nc-cart-reconcile-stack"
+          role="status"
+          aria-live="polite"
+          style={{ marginBottom: '16px' }}
+        >
+          {cartNotices.map((notice) => (
+            <div key={`${notice.productId}:${notice.type}`} className="nc-cart-reconcile-banner">
+              <div className="nc-cart-reconcile-copy">
+                <strong>
+                  {notice.type === 'price_changed'
+                    ? 'Price updated'
+                    : notice.type === 'stock_clamped'
+                      ? 'Quantity adjusted'
+                      : 'Item removed'}
+                </strong>
+                <span>{notice.message}</span>
+              </div>
+              <button
+                type="button"
+                className="nc-cart-reconcile-dismiss"
+                aria-label={`Dismiss ${notice.title} notice`}
+                onClick={() => dismissCartNotice(notice.productId, notice.type)}
+              >
+                <X size={14} aria-hidden="true" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
 
       {cartItems.length === 0 ? (
         <EmptyState

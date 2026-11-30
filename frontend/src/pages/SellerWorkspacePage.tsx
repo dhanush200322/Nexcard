@@ -54,6 +54,7 @@ export function SellerWorkspacePage() {
   const [productModalOpen, setProductModalOpen] = useState(false);
   const [productModalMode, setProductModalMode] = useState<'create' | 'edit'>('create');
   const [editingProduct, setEditingProduct] = useState<SellerProductDto | null>(null);
+  const [updatingOrderLineKey, setUpdatingOrderLineKey] = useState<string | null>(null);
 
   const loadWorkspace = useCallback(async () => {
     if (!authToken) {
@@ -180,6 +181,9 @@ export function SellerWorkspacePage() {
     nextStatus: 'Confirmed' | 'Shipped' | 'Delivered'
   ) {
     if (!authToken) return;
+    const key = `${orderId}:${productId}`;
+    if (updatingOrderLineKey === key) return;
+    setUpdatingOrderLineKey(key);
     try {
       await updateSellerOrderLineStatus(tokenOrEmpty(authToken), orderId, productId, nextStatus);
       pushToast({ variant: 'success', title: `Order line marked ${nextStatus}` });
@@ -190,6 +194,8 @@ export function SellerWorkspacePage() {
         title: 'Status update failed',
         message: err instanceof Error ? err.message : 'Could not update order line',
       });
+    } finally {
+      setUpdatingOrderLineKey(null);
     }
   }
 
@@ -548,6 +554,8 @@ export function SellerWorkspacePage() {
                             <Button
                               size="sm"
                               variant="secondary"
+                              loading={updatingOrderLineKey === `${ord.id}:${line.productId}`}
+                              disabled={updatingOrderLineKey === `${ord.id}:${line.productId}`}
                               onClick={() =>
                                 void handleAdvanceOrderLine(ord.id, line.productId, 'Confirmed')
                               }
@@ -559,11 +567,26 @@ export function SellerWorkspacePage() {
                             <Button
                               size="sm"
                               variant="secondary"
+                              loading={updatingOrderLineKey === `${ord.id}:${line.productId}`}
+                              disabled={updatingOrderLineKey === `${ord.id}:${line.productId}`}
                               onClick={() =>
                                 void handleAdvanceOrderLine(ord.id, line.productId, 'Shipped')
                               }
                             >
                               Mark Shipped
+                            </Button>
+                          )}
+                          {line.lineStatus === 'Shipped' && (
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              loading={updatingOrderLineKey === `${ord.id}:${line.productId}`}
+                              disabled={updatingOrderLineKey === `${ord.id}:${line.productId}`}
+                              onClick={() =>
+                                void handleAdvanceOrderLine(ord.id, line.productId, 'Delivered')
+                              }
+                            >
+                              Mark Delivered
                             </Button>
                           )}
                         </div>

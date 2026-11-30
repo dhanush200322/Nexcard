@@ -1,7 +1,12 @@
-import type { CartLineItem, DemoOrder, DemoRole } from '../types/marketplace';
+import type {
+  CartLineItem,
+  CartReconciliationNotice,
+  DemoOrder,
+  DemoRole,
+} from '../types/marketplace';
 import type { CurrencyCode } from '../types/storefront';
 import { API_ENDPOINTS, buildApiUrl } from './apiContract';
-import { CatalogApiError } from './catalogApi';
+import { CatalogApiError, type PaginationMeta } from './catalogApi';
 
 export interface AuthUserDto {
   id: string;
@@ -19,6 +24,50 @@ export interface ServerCartDto {
   items: CartLineItem[];
   itemCount: number;
   subtotalUsd: number;
+  notices?: CartReconciliationNotice[];
+}
+
+export interface ServerOrdersPageDto {
+  items: DemoOrder[];
+  pagination: PaginationMeta;
+}
+
+async function requestEnvelopeJson<T>(
+  endpointPath: string,
+  options: RequestInit & { token?: string | null } = {}
+): Promise<{ data: T; pagination?: PaginationMeta }> {
+  const { token, headers, ...rest } = options;
+  const response = await fetch(buildApiUrl(endpointPath), {
+    ...rest,
+    headers: {
+      Accept: 'application/json',
+      ...(rest.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...headers,
+    },
+  });
+
+  const payload = (await response.json().catch(() => null)) as
+    | {
+        success?: boolean;
+        data?: T;
+        pagination?: PaginationMeta;
+        error?: { code?: string; message?: string };
+      }
+    | null;
+
+  if (!response.ok) {
+    throw new CatalogApiError(
+      payload?.error?.message ?? `Request failed with status ${response.status}`,
+      response.status,
+      payload?.error?.code ?? 'HTTP_ERROR'
+    );
+  }
+
+  return {
+    data: (payload?.data ?? payload) as T,
+    pagination: payload?.pagination,
+  };
 }
 
 async function requestJson<T>(
@@ -172,6 +221,41 @@ export function createServerDemoOrder(
 
 export function fetchServerOrders(token: string): Promise<DemoOrder[]> {
   return requestJson<DemoOrder[]>(API_ENDPOINTS.orders.list, {
+    method: 'GET',
+    token,
+  });
+}
+
+export async function fetchServerOrdersPage(
+  token: string,
+  params: { page?: number; limit?: number } = {}
+): Promise<ServerOrdersPageDto> {
+  const search = new URLSearchParams();
+  if (params.page) search.set('page', String(params.page));
+  if (params.limit) search.set('limit', String(params.limit));
+  const qs = search.toString();
+  const path = qs ? `${API_ENDPOINTS.orders.list}?${qs}` : API_ENDPOINTS.orders.list;
+
+  const res = await requestEnvelopeJson<DemoOrder[]>(path, {
+    method: 'GET',
+    token,
+  });
+
+  return {
+    items: res.data ?? [],
+    pagination: res.pagination ?? {
+      page: params.page ?? 1,
+      limit: params.limit ?? 10,
+      total: res.data?.length ?? 0,
+      totalPages: 1,
+      hasNextPage: false,
+      hasPrevPage: false,
+    },
+  };
+}
+
+export function fetchServerOrderById(token: string, orderId: string): Promise<DemoOrder> {
+  return requestJson<DemoOrder>(API_ENDPOINTS.orders.detail(orderId), {
     method: 'GET',
     token,
   });

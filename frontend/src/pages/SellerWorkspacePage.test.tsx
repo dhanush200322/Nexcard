@@ -20,6 +20,8 @@ vi.mock('../context/useMarketplace', () => ({
     cartItems: [],
     cartCount: 0,
     cartSubtotalUsd: 0,
+    cartNotices: [],
+    dismissCartNotice: vi.fn(),
     updateCartQuantity: vi.fn(),
     removeFromCart: vi.fn(),
     clearCart: vi.fn(),
@@ -51,6 +53,7 @@ vi.mock('../services/sellerAdminApi', async () => {
     fetchSellerOrders: vi.fn(),
     createSellerProduct: vi.fn(),
     updateSellerProduct: vi.fn(),
+    updateSellerOrderLineStatus: vi.fn(),
     uploadSellerProductImage: vi.fn(),
   };
 });
@@ -240,6 +243,51 @@ describe('SellerWorkspacePage — Product Media & Editing', () => {
     );
     expect(pushToastMock).toHaveBeenCalledWith(
       expect.objectContaining({ variant: 'success', title: 'Product updated' })
+    );
+  });
+
+  it('shows Mark Delivered for Shipped order lines and updates delivery status', async () => {
+    vi.mocked(sellerAdminApi.fetchSellerOrders).mockResolvedValue([
+      {
+        id: 'ord-shipped-1',
+        orderNumber: 'NC-DEMO-9001',
+        createdAt: '2026-01-10T00:00:00.000Z',
+        paymentMode: 'DEMO_UNPAID',
+        currency: 'USD',
+        orderStatus: 'Shipped',
+        shippingDestination: { city: 'Portland', country: 'USA' },
+        sellerSubtotalUsd: 149,
+        items: [
+          {
+            productId: 'prod-1',
+            slug: 'studio-desk-lamp',
+            title: 'Studio Desk Lamp',
+            unitPriceUsd: 149,
+            quantity: 1,
+            lineStatus: 'Shipped',
+          },
+        ],
+      },
+    ]);
+    vi.mocked(sellerAdminApi.updateSellerOrderLineStatus).mockResolvedValue({
+      orderId: 'ord-shipped-1',
+      lineStatus: 'Delivered',
+    });
+
+    renderPage();
+    const deliverBtn = await screen.findByRole('button', { name: 'Mark Delivered' });
+    fireEvent.click(deliverBtn);
+
+    await waitFor(() =>
+      expect(sellerAdminApi.updateSellerOrderLineStatus).toHaveBeenCalledWith(
+        'seller-test-token',
+        'ord-shipped-1',
+        'prod-1',
+        'Delivered'
+      )
+    );
+    expect(pushToastMock).toHaveBeenCalledWith(
+      expect.objectContaining({ variant: 'success', title: 'Order line marked Delivered' })
     );
   });
 });

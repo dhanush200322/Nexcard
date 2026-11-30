@@ -23,7 +23,21 @@ async function resolveProductByIdentifier(rawId: string) {
   return product;
 }
 
-function formatCartPayload(items: ICartItem[]) {
+export interface CartReconciliationNotice {
+  productId: string;
+  title: string;
+  type: 'price_changed' | 'stock_clamped' | 'removed_unavailable';
+  message: string;
+  previousPriceUsd?: number;
+  newPriceUsd?: number;
+  previousQuantity?: number;
+  newQuantity?: number;
+}
+
+function formatCartPayload(
+  items: ICartItem[],
+  notices: CartReconciliationNotice[] = []
+) {
   const formattedItems = items.map((item) => ({
     productId: String(item.productId),
     slug: item.slug,
@@ -47,11 +61,14 @@ function formatCartPayload(items: ICartItem[]) {
     items: formattedItems,
     itemCount,
     subtotalUsd,
+    notices,
   };
 }
 
-async function reconcileCart(cart: ICart): Promise<ICart> {
-  if (cart.items.length === 0) return cart;
+async function reconcileCart(
+  cart: ICart
+): Promise<{ cart: ICart; notices: CartReconciliationNotice[] }> {
+  if (cart.items.length === 0) return { cart, notices: [] };
 
   const productIds = cart.items.map((item) => item.productId);
   const liveProducts = await Product.find({
@@ -62,21 +79,47 @@ async function reconcileCart(cart: ICart): Promise<ICart> {
   const productMap = new Map(liveProducts.map((p) => [String(p._id), p]));
   let changed = false;
   const nextItems: ICartItem[] = [];
+  const notices: CartReconciliationNotice[] = [];
 
   for (const item of cart.items) {
     const live = productMap.get(String(item.productId));
     if (!live || live.stock <= 0) {
       changed = true;
+      notices.push({
+        productId: String(item.productId),
+        title: item.title,
+        type: 'removed_unavailable',
+        message: `${item.title} was removed from your cart because it is no longer available.`,
+      });
       continue;
     }
 
     const clampedQty = Math.min(item.quantity, live.stock);
-    if (
-      clampedQty !== item.quantity ||
-      item.unitPriceUsd !== live.priceUsd ||
-      item.maxStock !== live.stock ||
-      item.title !== live.title
-    ) {
+    if (clampedQty !== item.quantity) {
+      changed = true;
+      notices.push({
+        productId: String(item.productId),
+        title: live.title,
+        type: 'stock_clamped',
+        message: `${live.title} quantity was adjusted from ${item.quantity} to ${clampedQty} based on available stock.`,
+        previousQuantity: item.quantity,
+        newQuantity: clampedQty,
+      });
+    }
+
+    if (item.unitPriceUsd !== live.priceUsd) {
+      changed = true;
+      notices.push({
+        productId: String(item.productId),
+        title: live.title,
+        type: 'price_changed',
+        message: `${live.title} price changed from $${item.unitPriceUsd.toFixed(2)} to $${live.priceUsd.toFixed(2)}.`,
+        previousPriceUsd: item.unitPriceUsd,
+        newPriceUsd: live.priceUsd,
+      });
+    }
+
+    if (item.maxStock !== live.stock || item.title !== live.title) {
       changed = true;
     }
 
@@ -98,7 +141,7 @@ async function reconcileCart(cart: ICart): Promise<ICart> {
     await cart.save();
   }
 
-  return cart;
+  return { cart, notices };
 }
 
 export async function getCart(
@@ -117,10 +160,10 @@ export async function getCart(
       return;
     }
 
-    const reconciled = await reconcileCart(cart);
+    const { cart: reconciled, notices } = await reconcileCart(cart);
     res.status(200).json({
       success: true,
-      data: formatCartPayload(reconciled.items),
+      data: formatCartPayload(reconciled.items, notices),
     });
   } catch (err) {
     next(err);
@@ -186,11 +229,11 @@ export async function addCartItem(
     }
 
     await cart.save();
-    const reconciled = await reconcileCart(cart);
+    const { cart: reconciled, notices } = await reconcileCart(cart);
 
     res.status(200).json({
       success: true,
-      data: formatCartPayload(reconciled.items),
+      data: formatCartPayload(reconciled.items, notices),
     });
   } catch (err) {
     next(err);
@@ -242,11 +285,11 @@ export async function updateCartItem(
     }
 
     await cart.save();
-    const reconciled = await reconcileCart(cart);
+    const { cart: reconciled, notices } = await reconcileCart(cart);
 
     res.status(200).json({
       success: true,
-      data: formatCartPayload(reconciled.items),
+      data: formatCartPayload(reconciled.items, notices),
     });
   } catch (err) {
     next(err);
@@ -287,10 +330,10 @@ export async function removeCartItem(
       await cart.save();
     }
 
-    const reconciled = await reconcileCart(cart);
+    const { cart: reconciled, notices } = await reconcileCart(cart);
     res.status(200).json({
       success: true,
-      data: formatCartPayload(reconciled.items),
+      data: formatCartPayload(reconciled.items, notices),
     });
   } catch (err) {
     next(err);

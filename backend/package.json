@@ -13,7 +13,8 @@
     "test:realtime": "tsx src/scripts/testRealtime.ts",
     "test:seller-media": "tsx src/scripts/testSellerMedia.ts",
     "test:wishlist": "tsx src/scripts/testWishlist.ts",
-    "test:reviews": "tsx src/scripts/testReviews.ts"
+    "test:reviews": "tsx src/scripts/testReviews.ts",
+    "test:task6": "tsx src/scripts/testTask6.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

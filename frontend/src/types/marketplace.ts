@@ -14,6 +14,17 @@ export interface DemoUserSession {
   sellerStatus?: 'pending' | 'approved';
 }
 
+export interface CartReconciliationNotice {
+  productId: string;
+  title: string;
+  type: 'price_changed' | 'stock_clamped' | 'removed_unavailable';
+  message: string;
+  previousPriceUsd?: number;
+  newPriceUsd?: number;
+  previousQuantity?: number;
+  newQuantity?: number;
+}
+
 export interface CartLineItem {
   productId: string;
   slug: string;
@@ -31,10 +42,12 @@ export type OrderStatus = 'Placed' | 'Confirmed' | 'Shipped' | 'Delivered';
 
 export interface OrderLineSnapshot {
   productId: string;
+  slug?: string;
   title: string;
   sellerName: string;
   unitPriceUsd: number;
   quantity: number;
+  lineStatus?: OrderStatus;
   variant?: string;
   imageUrl?: string;
 }
@@ -51,8 +64,10 @@ export interface DemoOrder {
   totalUsd: number;
   shippingAddress: {
     fullName: string;
+    email?: string;
     street: string;
     city: string;
+    postalCode?: string;
     country: string;
   };
   items: OrderLineSnapshot[];

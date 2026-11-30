@@ -33,6 +33,8 @@ export function StorefrontShell({
     cartItems,
     cartCount,
     cartSubtotalUsd,
+    cartNotices,
+    dismissCartNotice,
     updateCartQuantity,
     removeFromCart,
     clearCart,
@@ -85,6 +87,8 @@ export function StorefrontShell({
         items={cartItems}
         currency={currency}
         subtotalUsd={cartSubtotalUsd}
+        notices={cartNotices}
+        onDismissNotice={dismissCartNotice}
         onUpdateQuantity={updateCartQuantity}
         onRemoveItem={removeFromCart}
         onClearCart={clearCart}
