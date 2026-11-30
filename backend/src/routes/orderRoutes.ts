@@ -6,9 +6,18 @@ import {
   listOrders,
 } from '../controllers/orderController.js';
 import { requireAuth } from '../middleware/auth.js';
+import { createRateLimiter, getUserOrIpKey } from '../middleware/rateLimit.js';
 import { validateRequest } from '../middleware/validate.js';
 
 export const orderRouter = Router();
+
+const demoOrderRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 30,
+  keyPrefix: 'orders:demo',
+  keyGenerator: getUserOrIpKey,
+  message: 'Too many order creation attempts. Please try again later.',
+});
 
 const createDemoOrderSchema = z
   .object({
@@ -42,6 +51,7 @@ orderRouter.use('/orders', requireAuth);
 
 orderRouter.post(
   '/orders/demo',
+  demoOrderRateLimiter,
   validateRequest({ body: createDemoOrderSchema }),
   createDemoOrder
 );

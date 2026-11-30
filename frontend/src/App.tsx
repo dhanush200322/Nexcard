@@ -26,6 +26,12 @@ const AdminWorkspacePage = lazy(() =>
 const WishlistPage = lazy(() =>
   import('./pages/WishlistPage').then((m) => ({ default: m.WishlistPage }))
 );
+const ForgotPasswordPage = lazy(() =>
+  import('./pages/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage }))
+);
+const ResetPasswordPage = lazy(() =>
+  import('./pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage }))
+);
 
 function RouteLoadingFallback() {
   return (
@@ -68,6 +74,8 @@ export function App() {
             <Route path="/wishlist" element={<WishlistPage />} />
             <Route path="/seller" element={<SellerWorkspacePage />} />
             <Route path="/admin" element={<AdminWorkspacePage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="*" element={<HomePage />} />
           </Routes>
         </Suspense>

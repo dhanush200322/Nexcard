@@ -15,7 +15,8 @@
     "test:wishlist": "tsx src/scripts/testWishlist.ts",
     "test:reviews": "tsx src/scripts/testReviews.ts",
     "test:task6": "tsx src/scripts/testTask6.ts",
-    "test:admin": "tsx src/scripts/testAdminTask7.ts"
+    "test:admin": "tsx src/scripts/testAdminTask7.ts",
+    "test:security": "tsx src/scripts/testPasswordResetTask8.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

@@ -18,6 +18,13 @@ const envSchema = z.object({
     .min(16, 'JWT_SECRET must be at least 16 characters')
     .default('nexcart-dev-jwt-secret-change-in-production-2026'),
   JWT_EXPIRES_IN: z.string().default('7d'),
+  PASSWORD_RESET_EXPIRES_MINUTES: z.coerce.number().int().min(5).max(120).default(30),
+  FRONTEND_URL: z.string().trim().optional(),
+  SMTP_HOST: z.string().trim().optional(),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+  SMTP_USER: z.string().trim().optional(),
+  SMTP_PASS: z.string().optional(),
+  SMTP_FROM: z.string().trim().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

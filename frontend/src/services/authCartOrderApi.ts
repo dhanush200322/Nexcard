@@ -132,6 +132,31 @@ export function logoutUser(token: string | null): Promise<{ success: boolean }> 
   });
 }
 
+export function requestPasswordReset(
+  email: string
+): Promise<{ success: boolean; message: string }> {
+  return requestJson<{ success: boolean; message: string }>(
+    API_ENDPOINTS.auth.forgotPassword,
+    {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }
+  );
+}
+
+export function confirmPasswordReset(input: {
+  token: string;
+  password: string;
+}): Promise<{ success: boolean; message: string }> {
+  return requestJson<{ success: boolean; message: string }>(
+    API_ENDPOINTS.auth.resetPassword,
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }
+  );
+}
+
 export function fetchCurrentUser(token: string): Promise<{ user: AuthUserDto }> {
   return requestJson<{ user: AuthUserDto }>('/api/v1/auth/me', {
     method: 'GET',

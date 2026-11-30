@@ -191,6 +191,22 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
               onChange={(e) => setPassword(e.target.value)}
               required
             />
+            {tab === 'login' && (
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '-4px' }}>
+                <Link
+                  to="/forgot-password"
+                  onClick={onClose}
+                  style={{
+                    fontSize: '13px',
+                    fontWeight: 500,
+                    color: 'var(--nc-accent-blue)',
+                    textDecoration: 'none',
+                  }}
+                >
+                  Forgot password?
+                </Link>
+              </div>
+            )}
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '4px' }}>
               <Button type="button" variant="secondary" size="sm" onClick={onClose}>
                 Cancel

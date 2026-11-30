@@ -15,9 +15,18 @@ import {
   uploadSellerProductImage,
 } from '../controllers/uploadController.js';
 import { requireApprovedSeller, requireAuth } from '../middleware/auth.js';
+import { createRateLimiter, getUserOrIpKey } from '../middleware/rateLimit.js';
 import { validateRequest } from '../middleware/validate.js';
 
 export const sellerRouter = Router();
+
+const productUploadRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 30,
+  keyPrefix: 'seller:upload',
+  keyGenerator: getUserOrIpKey,
+  message: 'Too many upload requests. Please try again later.',
+});
 
 function isSafeProductImageUrl(value: string): boolean {
   if (value.startsWith('/uploads/products/') || value.startsWith('/images/')) {
@@ -124,6 +133,7 @@ sellerRouter.get(
 sellerRouter.post(
   '/seller/uploads/product-image',
   requireApprovedSeller,
+  productUploadRateLimiter,
   express.raw({
     type: ['image/jpeg', 'image/png', 'image/webp'],
     limit: MAX_PRODUCT_IMAGE_BYTES,
