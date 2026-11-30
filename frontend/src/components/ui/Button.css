@@ -75,7 +75,7 @@
 }
 
 .nc-ui-btn--soft:hover:not(:disabled) {
-  background-color: #dce6e1;
+  background-color: color-mix(in srgb, var(--nc-brand-soft) 90%, var(--nc-brand-primary));
 }
 
 .nc-ui-btn--danger {
@@ -84,7 +84,7 @@
 }
 
 .nc-ui-btn--danger:hover:not(:disabled) {
-  background-color: #9e3d3b;
+  background-color: color-mix(in srgb, var(--nc-error) 85%, var(--nc-text-primary));
 }
 
 .nc-ui-btn--ghost {

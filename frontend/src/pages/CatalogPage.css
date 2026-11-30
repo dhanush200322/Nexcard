@@ -82,7 +82,7 @@
 
 .nc-filter-chip:hover {
   border-color: var(--nc-brand-primary);
-  background-color: #dce6e1;
+  background-color: color-mix(in srgb, var(--nc-brand-soft) 90%, var(--nc-brand-primary));
 }
 
 .nc-catalog-layout {

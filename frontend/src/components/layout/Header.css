@@ -13,7 +13,7 @@
 
 .nc-header.is-scrolled {
   box-shadow: 0 4px 16px rgba(37, 43, 40, 0.06);
-  border-bottom-color: #d6dcd4;
+  border-bottom-color: color-mix(in srgb, var(--nc-border) 88%, var(--nc-text-primary));
 }
 
 .nc-header-inner {

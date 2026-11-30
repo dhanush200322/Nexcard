@@ -57,9 +57,9 @@
 }
 
 .nc-star-btn.is-active {
-  color: #a87528;
-  border-color: #a87528;
-  background: #fdf6ec;
+  color: var(--nc-warning);
+  border-color: var(--nc-warning);
+  background: color-mix(in srgb, var(--nc-warning) 10%, var(--nc-surface));
 }
 
 .nc-star-btn:focus-visible {
