@@ -9,6 +9,7 @@ interface HeaderProps {
   onSearchSubmit: (query: string) => void;
   demoCartCount: number;
   onOpenCartDrawer?: () => void;
+  onOpenAuthModal?: () => void;
   unreadNotifications?: number;
   activeUserLabel?: string;
   disabled?: boolean;
@@ -19,6 +20,7 @@ export function Header({
   onSearchSubmit,
   demoCartCount,
   onOpenCartDrawer,
+  onOpenAuthModal,
   unreadNotifications = 0,
   activeUserLabel = 'Sign In',
   disabled = false,
@@ -109,7 +111,8 @@ export function Header({
               variant="ghost"
               size="sm"
               className="nc-tablet-up nc-account-btn"
-              title="Customer account management (scheduled for next phase)"
+              title="Customer account sign in and management"
+              onClick={onOpenAuthModal}
               disabled={disabled}
             >
               <User size={15} aria-hidden="true" />

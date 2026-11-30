@@ -39,7 +39,10 @@ export function DemoCheckoutPage() {
     cartSubtotalUsd,
     currency,
     session,
+    authToken,
     placeDemoOrder,
+    placeDemoOrderRemote,
+    pushToast,
   } = useMarketplace();
 
   const [step, setStep] = useState<CheckoutStep>('details');
@@ -97,6 +100,34 @@ export function DemoCheckoutPage() {
   function handlePlaceDemoOrder() {
     if (submitting || cartItems.length === 0) return;
     setSubmitting(true);
+
+    if (authToken) {
+      void placeDemoOrderRemote({
+        fullName: form.fullName.trim(),
+        email: form.email.trim(),
+        street: form.street.trim(),
+        city: form.city.trim(),
+        postalCode: form.postalCode.trim(),
+        country: form.country.trim(),
+      })
+        .then((order) => {
+          setSubmitting(false);
+          if (order) {
+            setConfirmedOrder(order);
+            setStep('confirmation');
+          }
+        })
+        .catch((err: unknown) => {
+          setSubmitting(false);
+          pushToast({
+            variant: 'error',
+            title: 'Could not place demo order',
+            message: err instanceof Error ? err.message : 'Checkout request failed',
+          });
+        });
+      return;
+    }
+
     window.setTimeout(() => {
       const order = placeDemoOrder({
         fullName: form.fullName.trim(),

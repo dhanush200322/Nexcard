@@ -9,11 +9,25 @@ import type {
 } from '../types/marketplace';
 import type { CurrencyCode, ProductItem } from '../types/storefront';
 
+export interface RemoteShippingAddress {
+  fullName: string;
+  email: string;
+  street: string;
+  city: string;
+  postalCode: string;
+  country: string;
+}
+
 export interface MarketplaceContextValue {
   currency: CurrencyCode;
   setCurrency: (currency: CurrencyCode) => void;
   formatPrice: (amountUsd: number) => string;
   session: DemoUserSession;
+  authToken: string | null;
+  authLoading: boolean;
+  loginWithBackend: (email: string, password: string) => Promise<void>;
+  registerWithBackend: (name: string, email: string, password: string) => Promise<void>;
+  logoutWithBackend: () => Promise<void>;
   switchDemoRole: (role: DemoRole) => void;
   signInDemo: (name: string, email: string, role?: DemoRole) => void;
   signOutDemo: () => void;
@@ -26,6 +40,9 @@ export interface MarketplaceContextValue {
   clearCart: () => void;
   orders: DemoOrder[];
   placeDemoOrder: (shippingAddress: DemoOrder['shippingAddress']) => DemoOrder | null;
+  placeDemoOrderRemote: (
+    shippingAddress: RemoteShippingAddress
+  ) => Promise<DemoOrder | null>;
   notifications: AppNotification[];
   unreadNotificationCount: number;
   markNotificationRead: (id: string) => void;

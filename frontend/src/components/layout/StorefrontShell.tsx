@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useMarketplace } from '../../context/useMarketplace';
+import { AuthModal } from './AuthModal';
 import { CategoryNav } from './CategoryNav';
 import { DemoCartDrawer } from './DemoCartDrawer';
 import { Footer } from './Footer';
@@ -39,6 +40,7 @@ export function StorefrontShell({
   } = useMarketplace();
 
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
 
   return (
     <div id="top" className="nc-app-shell">
@@ -48,6 +50,7 @@ export function StorefrontShell({
         onSearchSubmit={onSearchSubmit}
         demoCartCount={cartCount}
         onOpenCartDrawer={() => setCartDrawerOpen(true)}
+        onOpenAuthModal={() => setAuthModalOpen(true)}
         unreadNotifications={unreadNotificationCount}
         activeUserLabel={session.role === 'guest' ? 'Sign In' : session.name}
         disabled={headerDisabled}
@@ -72,6 +75,11 @@ export function StorefrontShell({
         onUpdateQuantity={updateCartQuantity}
         onRemoveItem={removeFromCart}
         onClearCart={clearCart}
+      />
+
+      <AuthModal
+        open={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
       />
     </div>
   );

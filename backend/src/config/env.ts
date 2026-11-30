@@ -13,6 +13,11 @@ const envSchema = z.object({
     ),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+  JWT_SECRET: z
+    .string()
+    .min(16, 'JWT_SECRET must be at least 16 characters')
+    .default('nexcart-dev-jwt-secret-change-in-production-2026'),
+  JWT_EXPIRES_IN: z.string().default('7d'),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -20,6 +25,13 @@ const parsed = envSchema.safeParse(process.env);
 if (!parsed.success) {
   const issues = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
   throw new Error(`Invalid environment configuration: ${issues}`);
+}
+
+if (
+  parsed.data.NODE_ENV === 'production' &&
+  parsed.data.JWT_SECRET.includes('change-in-production')
+) {
+  throw new Error('JWT_SECRET must be overridden in production');
 }
 
 export const env = parsed.data;

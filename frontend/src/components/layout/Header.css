@@ -221,6 +221,19 @@
   }
 }
 
+@media (max-width: 920px) {
+  .nc-header-top {
+    flex-wrap: wrap;
+    gap: var(--nc-space-2);
+  }
+
+  .nc-search-form {
+    order: 3;
+    flex: 1 0 100%;
+    max-width: 100%;
+  }
+}
+
 @media (max-width: 640px) {
   .nc-brand-sub {
     display: none;

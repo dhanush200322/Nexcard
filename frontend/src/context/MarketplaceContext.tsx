@@ -1,10 +1,24 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { formatMoney } from '../data/mockStorefront';
 import {
   INITIAL_DEMO_CART,
   INITIAL_DEMO_ORDERS,
   INITIAL_NOTIFICATIONS,
 } from '../data/mockWorkspace';
+import { isLiveCatalogEnabled } from '../services/apiContract';
+import {
+  addServerCartItem,
+  clearServerCart,
+  createServerDemoOrder,
+  fetchCurrentUser,
+  fetchServerCart,
+  fetchServerOrders,
+  loginUser,
+  logoutUser,
+  registerUser,
+  removeServerCartItem,
+  updateServerCartItem,
+} from '../services/authCartOrderApi';
 import type {
   AppNotification,
   CartLineItem,
@@ -14,7 +28,9 @@ import type {
   ToastMessage,
 } from '../types/marketplace';
 import type { CurrencyCode, ProductItem } from '../types/storefront';
-import { MarketplaceContext } from './useMarketplace';
+import { MarketplaceContext, type RemoteShippingAddress } from './useMarketplace';
+
+const AUTH_TOKEN_STORAGE_KEY = 'nexcart_auth_token';
 
 const ROLE_DEFAULTS: Record<DemoRole, DemoUserSession> = {
   guest: { role: 'guest', name: 'Guest Shopper', email: '' },
@@ -35,7 +51,17 @@ const ROLE_DEFAULTS: Record<DemoRole, DemoUserSession> = {
 };
 
 export function MarketplaceProvider({ children }: { children: ReactNode }) {
+  const liveApi = isLiveCatalogEnabled();
   const [currency, setCurrency] = useState<CurrencyCode>('USD');
+  const [authToken, setAuthToken] = useState<string | null>(() => {
+    if (!liveApi || typeof window === 'undefined') return null;
+    try {
+      return window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
+    } catch {
+      return null;
+    }
+  });
+  const [authLoading, setAuthLoading] = useState(false);
   const [session, setSession] = useState<DemoUserSession>(ROLE_DEFAULTS.customer);
   const [cartItems, setCartItems] = useState<CartLineItem[]>(INITIAL_DEMO_CART);
   const [orders, setOrders] = useState<DemoOrder[]>(INITIAL_DEMO_ORDERS);
@@ -55,6 +81,117 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
+
+  const syncAccountData = useCallback(async (token: string) => {
+    const [cartRes, ordersRes] = await Promise.all([
+      fetchServerCart(token),
+      fetchServerOrders(token),
+    ]);
+    setCartItems(cartRes.items);
+    setOrders(ordersRes);
+  }, []);
+
+  useEffect(() => {
+    if (!liveApi || !authToken) return;
+    let active = true;
+    setAuthLoading(true);
+
+    fetchCurrentUser(authToken)
+      .then(async ({ user }) => {
+        if (!active) return;
+        setSession({
+          role: user.role,
+          name: user.name,
+          email: user.email,
+        });
+        await syncAccountData(authToken);
+      })
+      .catch(() => {
+        if (!active) return;
+        setAuthToken(null);
+        try {
+          window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+        } catch {
+          // Ignore storage errors
+        }
+      })
+      .finally(() => {
+        if (active) setAuthLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [authToken, liveApi, syncAccountData]);
+
+  const loginWithBackend = useCallback(
+    async (email: string, password: string) => {
+      setAuthLoading(true);
+      try {
+        const res = await loginUser({ email, password });
+        setAuthToken(res.token);
+        try {
+          window.localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, res.token);
+        } catch {
+          // Ignore storage errors
+        }
+        setSession({
+          role: res.user.role,
+          name: res.user.name,
+          email: res.user.email,
+        });
+        await syncAccountData(res.token);
+        pushToast({ variant: 'success', title: `Signed in as ${res.user.name}` });
+      } finally {
+        setAuthLoading(false);
+      }
+    },
+    [pushToast, syncAccountData]
+  );
+
+  const registerWithBackend = useCallback(
+    async (name: string, email: string, password: string) => {
+      setAuthLoading(true);
+      try {
+        const res = await registerUser({ name, email, password });
+        setAuthToken(res.token);
+        try {
+          window.localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, res.token);
+        } catch {
+          // Ignore storage errors
+        }
+        setSession({
+          role: res.user.role,
+          name: res.user.name,
+          email: res.user.email,
+        });
+        await syncAccountData(res.token);
+        pushToast({ variant: 'success', title: `Account created for ${res.user.name}` });
+      } finally {
+        setAuthLoading(false);
+      }
+    },
+    [pushToast, syncAccountData]
+  );
+
+  const logoutWithBackend = useCallback(async () => {
+    setAuthLoading(true);
+    try {
+      await logoutUser(authToken).catch(() => undefined);
+      setAuthToken(null);
+      try {
+        window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+      setSession(ROLE_DEFAULTS.customer);
+      setCartItems(INITIAL_DEMO_CART);
+      setOrders(INITIAL_DEMO_ORDERS);
+      pushToast({ variant: 'info', title: 'Signed out of account' });
+    } finally {
+      setAuthLoading(false);
+    }
+  }, [authToken, pushToast]);
 
   const switchDemoRole = useCallback(
     (role: DemoRole) => {
@@ -101,21 +238,43 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
         return;
       }
 
+      if (authToken) {
+        const chosenVariant = variant ?? product.variants?.[0];
+        void addServerCartItem(authToken, {
+          productId: product.slug || product.id,
+          quantity,
+          variant: chosenVariant,
+        })
+          .then((res) => setCartItems(res.items))
+          .catch((err: unknown) => {
+            pushToast({
+              variant: 'error',
+              title: 'Could not update cart',
+              message: err instanceof Error ? err.message : 'Cart sync failed',
+            });
+          });
+        return;
+      }
+
       const chosenVariant = variant ?? product.variants?.[0];
       setCartItems((prev) => {
         const existingIndex = prev.findIndex(
-          (item) => item.productId === product.id && item.variant === chosenVariant
+          (item) =>
+            item.productId === product.id && item.variant === chosenVariant
         );
+
         if (existingIndex >= 0) {
-          return prev.map((item, idx) =>
-            idx === existingIndex
-              ? {
-                  ...item,
-                  quantity: Math.min(item.maxStock, item.quantity + Math.max(1, quantity)),
-                }
-              : item
-          );
+          const updated = [...prev];
+          const existing = updated[existingIndex];
+          const nextQty = Math.min(product.stock, existing.quantity + quantity);
+          updated[existingIndex] = {
+            ...existing,
+            quantity: nextQty,
+            maxStock: product.stock,
+          };
+          return updated;
         }
+
         return [
           ...prev,
           {
@@ -131,47 +290,80 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
           },
         ];
       });
-
-      pushToast({
-        variant: 'success',
-        title: 'Added to Demo Cart',
-        message: `${product.title} (${formatMoney(product.priceUsd, currency)} ${currency}) added.`,
-      });
     },
-    [currency, pushToast]
+    [authToken, pushToast]
   );
 
   const updateCartQuantity = useCallback(
     (productId: string, quantity: number, variant?: string) => {
+      if (authToken) {
+        void updateServerCartItem(authToken, productId, { quantity, variant })
+          .then((res) => setCartItems(res.items))
+          .catch((err: unknown) => {
+            pushToast({
+              variant: 'error',
+              title: 'Could not update quantity',
+              message: err instanceof Error ? err.message : 'Cart update failed',
+            });
+          });
+        return;
+      }
+
       setCartItems((prev) =>
-        prev.map((item) => {
-          const matches =
-            item.productId === productId &&
-            (variant === undefined || item.variant === variant);
-          return matches
-            ? { ...item, quantity: Math.max(1, Math.min(item.maxStock, quantity)) }
-            : item;
-        })
+        prev
+          .map((item) => {
+            if (
+              item.productId !== productId ||
+              (variant !== undefined && item.variant !== variant)
+            ) {
+              return item;
+            }
+            const bounded = Math.max(0, Math.min(item.maxStock, quantity));
+            return { ...item, quantity: bounded };
+          })
+          .filter((item) => item.quantity > 0)
       );
     },
-    []
+    [authToken, pushToast]
   );
 
-  const removeFromCart = useCallback((productId: string, variant?: string) => {
-    setCartItems((prev) =>
-      prev.filter(
-        (item) =>
-          !(
-            item.productId === productId &&
-            (variant === undefined || item.variant === variant)
-          )
-      )
-    );
-  }, []);
+  const removeFromCart = useCallback(
+    (productId: string, variant?: string) => {
+      if (authToken) {
+        void removeServerCartItem(authToken, productId, variant)
+          .then((res) => setCartItems(res.items))
+          .catch((err: unknown) => {
+            pushToast({
+              variant: 'error',
+              title: 'Could not remove item',
+              message: err instanceof Error ? err.message : 'Cart removal failed',
+            });
+          });
+        return;
+      }
+
+      setCartItems((prev) =>
+        prev.filter(
+          (item) =>
+            !(
+              item.productId === productId &&
+              (variant === undefined || item.variant === variant)
+            )
+        )
+      );
+    },
+    [authToken, pushToast]
+  );
 
   const clearCart = useCallback(() => {
+    if (authToken) {
+      void clearServerCart(authToken)
+        .then((res) => setCartItems(res.items))
+        .catch(() => setCartItems([]));
+      return;
+    }
     setCartItems([]);
-  }, []);
+  }, [authToken]);
 
   const placeDemoOrder = useCallback(
     (shippingAddress: DemoOrder['shippingAddress']): DemoOrder | null => {
@@ -226,6 +418,36 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     [cartItems, currency, orders.length, pushToast]
   );
 
+  const placeDemoOrderRemote = useCallback(
+    async (shippingAddress: RemoteShippingAddress): Promise<DemoOrder | null> => {
+      if (!authToken) return null;
+      const newOrder = await createServerDemoOrder(authToken, {
+        currency,
+        shippingAddress,
+      });
+      setOrders((prev) => [newOrder, ...prev]);
+      setCartItems([]);
+      setNotifications((prev) => [
+        {
+          id: `notif-${Date.now()}`,
+          title: `Demo Order ${newOrder.orderNumber} Placed`,
+          message: 'Unpaid demo snapshot persisted in MongoDB. No live payment was processed.',
+          createdAt: 'Just now',
+          read: false,
+          kind: 'order',
+        },
+        ...prev,
+      ]);
+      pushToast({
+        variant: 'success',
+        title: `Demo Order ${newOrder.orderNumber} Confirmed`,
+        message: 'Recorded in Demo/Unpaid mode.',
+      });
+      return newOrder;
+    },
+    [authToken, currency, pushToast]
+  );
+
   const markNotificationRead = useCallback((id: string) => {
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, read: true } : n))
@@ -257,6 +479,11 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       setCurrency,
       formatPrice,
       session,
+      authToken,
+      authLoading,
+      loginWithBackend,
+      registerWithBackend,
+      logoutWithBackend,
       switchDemoRole,
       signInDemo,
       signOutDemo,
@@ -269,6 +496,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       clearCart,
       orders,
       placeDemoOrder,
+      placeDemoOrderRemote,
       notifications,
       unreadNotificationCount,
       markNotificationRead,
@@ -281,6 +509,11 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       currency,
       formatPrice,
       session,
+      authToken,
+      authLoading,
+      loginWithBackend,
+      registerWithBackend,
+      logoutWithBackend,
       switchDemoRole,
       signInDemo,
       signOutDemo,
@@ -293,6 +526,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       clearCart,
       orders,
       placeDemoOrder,
+      placeDemoOrderRemote,
       notifications,
       unreadNotificationCount,
       markNotificationRead,
