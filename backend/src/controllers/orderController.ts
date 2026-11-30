@@ -46,7 +46,11 @@ export async function createDemoOrder(
 ): Promise<void> {
   try {
     const userId = req.user!.id;
-    const { shippingAddress, currency = 'USD' } = req.body as {
+    const {
+      shippingAddress,
+      currency = 'USD',
+      idempotencyKey: bodyKey,
+    } = req.body as {
       shippingAddress: {
         fullName: string;
         email: string;
@@ -56,7 +60,23 @@ export async function createDemoOrder(
         country: string;
       };
       currency?: CurrencyCode;
+      idempotencyKey?: string;
     };
+
+    const headerKey = req.get('Idempotency-Key')?.trim();
+    const idempotencyKey = headerKey || bodyKey?.trim() || undefined;
+
+    if (idempotencyKey) {
+      const existingOrder = await Order.findOne({ userId, idempotencyKey }).lean();
+      if (existingOrder) {
+        res.status(200).json({
+          success: true,
+          data: formatOrder(existingOrder),
+          meta: { idempotentReplay: true },
+        });
+        return;
+      }
+    }
 
     const cart = await Cart.findOne({ userId });
     if (!cart || cart.items.length === 0) {
@@ -113,25 +133,48 @@ export async function createDemoOrder(
     const shippingUsd = 0;
     const totalUsd = subtotalUsd;
 
-    const order = await Order.create({
-      userId,
-      orderNumber: generateOrderNumber(),
-      status: 'Placed',
-      paymentMode: 'DEMO_UNPAID',
-      currency,
-      subtotalUsd,
-      shippingUsd,
-      totalUsd,
-      shippingAddress: {
-        fullName: shippingAddress.fullName.trim(),
-        email: shippingAddress.email.trim(),
-        street: shippingAddress.street.trim(),
-        city: shippingAddress.city.trim(),
-        postalCode: shippingAddress.postalCode.trim(),
-        country: shippingAddress.country.trim(),
-      },
-      items: orderItems,
-    });
+    let order;
+    try {
+      order = await Order.create({
+        userId,
+        orderNumber: generateOrderNumber(),
+        ...(idempotencyKey ? { idempotencyKey } : {}),
+        status: 'Placed',
+        paymentMode: 'DEMO_UNPAID',
+        currency,
+        subtotalUsd,
+        shippingUsd,
+        totalUsd,
+        shippingAddress: {
+          fullName: shippingAddress.fullName.trim(),
+          email: shippingAddress.email.trim(),
+          street: shippingAddress.street.trim(),
+          city: shippingAddress.city.trim(),
+          postalCode: shippingAddress.postalCode.trim(),
+          country: shippingAddress.country.trim(),
+        },
+        items: orderItems,
+      });
+    } catch (createErr: unknown) {
+      if (
+        idempotencyKey &&
+        typeof createErr === 'object' &&
+        createErr !== null &&
+        'code' in createErr &&
+        (createErr as { code?: number }).code === 11000
+      ) {
+        const existingOrder = await Order.findOne({ userId, idempotencyKey }).lean();
+        if (existingOrder) {
+          res.status(200).json({
+            success: true,
+            data: formatOrder(existingOrder),
+            meta: { idempotentReplay: true },
+          });
+          return;
+        }
+      }
+      throw createErr;
+    }
 
     cart.items = [];
     await cart.save();

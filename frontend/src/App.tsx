@@ -1,14 +1,49 @@
+import { Suspense, lazy } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { MarketplaceProvider } from './context/MarketplaceContext';
-import { AdminWorkspacePage } from './pages/AdminWorkspacePage';
-import { CartPage } from './pages/CartPage';
 import { CatalogPage } from './pages/CatalogPage';
-import { DemoCheckoutPage } from './pages/DemoCheckoutPage';
 import { HomePage } from './pages/HomePage';
-import { OrdersPage } from './pages/OrdersPage';
-import { ProductDetailPage } from './pages/ProductDetailPage';
-import { SellerWorkspacePage } from './pages/SellerWorkspacePage';
 import './App.css';
+
+const ProductDetailPage = lazy(() =>
+  import('./pages/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage }))
+);
+const CartPage = lazy(() =>
+  import('./pages/CartPage').then((m) => ({ default: m.CartPage }))
+);
+const DemoCheckoutPage = lazy(() =>
+  import('./pages/DemoCheckoutPage').then((m) => ({ default: m.DemoCheckoutPage }))
+);
+const OrdersPage = lazy(() =>
+  import('./pages/OrdersPage').then((m) => ({ default: m.OrdersPage }))
+);
+const SellerWorkspacePage = lazy(() =>
+  import('./pages/SellerWorkspacePage').then((m) => ({ default: m.SellerWorkspacePage }))
+);
+const AdminWorkspacePage = lazy(() =>
+  import('./pages/AdminWorkspacePage').then((m) => ({ default: m.AdminWorkspacePage }))
+);
+
+function RouteLoadingFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      style={{
+        minHeight: '50vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: 'var(--nc-page-bg)',
+        color: 'var(--nc-text-secondary)',
+        fontFamily: 'var(--nc-font-family)',
+        fontSize: '14px',
+      }}
+    >
+      Loading NexCart view...
+    </div>
+  );
+}
 
 export function App() {
   return (
@@ -19,17 +54,19 @@ export function App() {
           v7_relativeSplatPath: true,
         }}
       >
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/catalog" element={<CatalogPage />} />
-          <Route path="/products/:slug" element={<ProductDetailPage />} />
-          <Route path="/cart" element={<CartPage />} />
-          <Route path="/checkout" element={<DemoCheckoutPage />} />
-          <Route path="/orders" element={<OrdersPage />} />
-          <Route path="/seller" element={<SellerWorkspacePage />} />
-          <Route path="/admin" element={<AdminWorkspacePage />} />
-          <Route path="*" element={<HomePage />} />
-        </Routes>
+        <Suspense fallback={<RouteLoadingFallback />}>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/catalog" element={<CatalogPage />} />
+            <Route path="/products/:slug" element={<ProductDetailPage />} />
+            <Route path="/cart" element={<CartPage />} />
+            <Route path="/checkout" element={<DemoCheckoutPage />} />
+            <Route path="/orders" element={<OrdersPage />} />
+            <Route path="/seller" element={<SellerWorkspacePage />} />
+            <Route path="/admin" element={<AdminWorkspacePage />} />
+            <Route path="*" element={<HomePage />} />
+          </Routes>
+        </Suspense>
       </BrowserRouter>
     </MarketplaceProvider>
   );

@@ -239,25 +239,27 @@ export function HomePage() {
         <GuaranteesStrip guarantees={MARKETPLACE_GUARANTEES} />
       </RevealSection>
 
-      <aside
-        id="scr-11-states"
-        className="nc-qa-state-bar"
-        aria-label="SCR-11 system state preview controls"
-      >
-        <span className="nc-qa-label">SCR-11 State Preview:</span>
-        {(['ready', 'loading', 'empty', 'error'] as StorefrontViewState[]).map((mode) => (
-          <button
-            key={mode}
-            type="button"
-            className={`nc-btn nc-btn-sm ${
-              effectiveState === mode ? 'nc-btn-primary' : 'nc-btn-secondary'
-            }`}
-            onClick={() => setViewState(mode)}
-          >
-            {mode.charAt(0).toUpperCase() + mode.slice(1)}
-          </button>
-        ))}
-      </aside>
+      {(import.meta.env.DEV || import.meta.env.MODE === 'test') && (
+        <aside
+          id="scr-11-states"
+          className="nc-qa-state-bar"
+          aria-label="SCR-11 system state preview controls"
+        >
+          <span className="nc-qa-label">SCR-11 State Preview:</span>
+          {(['ready', 'loading', 'empty', 'error'] as StorefrontViewState[]).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              className={`nc-btn nc-btn-sm ${
+                effectiveState === mode ? 'nc-btn-primary' : 'nc-btn-secondary'
+              }`}
+              onClick={() => setViewState(mode)}
+            >
+              {mode.charAt(0).toUpperCase() + mode.slice(1)}
+            </button>
+          ))}
+        </aside>
+      )}
     </StorefrontShell>
   );
 }

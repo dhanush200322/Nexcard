@@ -452,21 +452,23 @@ export function CatalogPage() {
         </div>
       </div>
 
-      <aside className="nc-qa-state-bar" aria-label="SCR-02 state preview controls">
-        <span className="nc-qa-label">SCR-02 / SCR-11 State Preview:</span>
-        {(['ready', 'loading', 'empty', 'error'] as StorefrontViewState[]).map((mode) => (
-          <button
-            key={mode}
-            type="button"
-            className={`nc-btn nc-btn-sm ${
-              effectiveState === mode ? 'nc-btn-primary' : 'nc-btn-secondary'
-            }`}
-            onClick={() => setViewState(mode)}
-          >
-            {mode.charAt(0).toUpperCase() + mode.slice(1)}
-          </button>
-        ))}
-      </aside>
+      {(import.meta.env.DEV || import.meta.env.MODE === 'test') && (
+        <aside className="nc-qa-state-bar" aria-label="SCR-02 state preview controls">
+          <span className="nc-qa-label">SCR-02 / SCR-11 State Preview:</span>
+          {(['ready', 'loading', 'empty', 'error'] as StorefrontViewState[]).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              className={`nc-btn nc-btn-sm ${
+                effectiveState === mode ? 'nc-btn-primary' : 'nc-btn-secondary'
+              }`}
+              onClick={() => setViewState(mode)}
+            >
+              {mode.charAt(0).toUpperCase() + mode.slice(1)}
+            </button>
+          ))}
+        </aside>
+      )}
 
       <Drawer
         open={mobileFiltersOpen}

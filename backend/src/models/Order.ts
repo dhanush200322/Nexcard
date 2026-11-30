@@ -19,6 +19,7 @@ export interface IOrderLineSnapshot {
 export interface IOrder extends Document {
   userId: Types.ObjectId;
   orderNumber: string;
+  idempotencyKey?: string;
   status: OrderStatus;
   paymentMode: 'DEMO_UNPAID';
   currency: CurrencyCode;
@@ -80,6 +81,10 @@ const orderSchema = new Schema<IOrder>(
       unique: true,
       trim: true,
     },
+    idempotencyKey: {
+      type: String,
+      trim: true,
+    },
     status: {
       type: String,
       enum: ['Placed', 'Confirmed', 'Shipped', 'Delivered'],
@@ -123,5 +128,9 @@ const orderSchema = new Schema<IOrder>(
 );
 
 orderSchema.index({ userId: 1, createdAt: -1 });
+orderSchema.index(
+  { userId: 1, idempotencyKey: 1 },
+  { unique: true, partialFilterExpression: { idempotencyKey: { $type: 'string' } } }
+);
 
 export const Order = mongoose.model<IOrder>('Order', orderSchema);

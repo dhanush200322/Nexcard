@@ -69,10 +69,18 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     }
   });
   const [authLoading, setAuthLoading] = useState(false);
-  const [session, setSession] = useState<DemoUserSession>(ROLE_DEFAULTS.customer);
-  const [cartItems, setCartItems] = useState<CartLineItem[]>(INITIAL_DEMO_CART);
-  const [orders, setOrders] = useState<DemoOrder[]>(INITIAL_DEMO_ORDERS);
-  const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
+  const [session, setSession] = useState<DemoUserSession>(
+    liveApi ? ROLE_DEFAULTS.guest : ROLE_DEFAULTS.customer
+  );
+  const [cartItems, setCartItems] = useState<CartLineItem[]>(
+    liveApi ? [] : INITIAL_DEMO_CART
+  );
+  const [orders, setOrders] = useState<DemoOrder[]>(
+    liveApi ? [] : INITIAL_DEMO_ORDERS
+  );
+  const [notifications, setNotifications] = useState<AppNotification[]>(
+    liveApi ? [] : INITIAL_NOTIFICATIONS
+  );
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationsError, setNotificationsError] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -252,16 +260,16 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       } catch {
         // Ignore storage errors
       }
-      setSession(ROLE_DEFAULTS.customer);
-      setCartItems(INITIAL_DEMO_CART);
-      setOrders(INITIAL_DEMO_ORDERS);
-      setNotifications(INITIAL_NOTIFICATIONS);
+      setSession(liveApi ? ROLE_DEFAULTS.guest : ROLE_DEFAULTS.customer);
+      setCartItems(liveApi ? [] : INITIAL_DEMO_CART);
+      setOrders(liveApi ? [] : INITIAL_DEMO_ORDERS);
+      setNotifications(liveApi ? [] : INITIAL_NOTIFICATIONS);
       setNotificationsError(null);
       pushToast({ variant: 'info', title: 'Signed out of account' });
     } finally {
       setAuthLoading(false);
     }
-  }, [authToken, pushToast]);
+  }, [authToken, liveApi, pushToast]);
 
   const switchDemoRole = useCallback(
     (role: DemoRole) => {
@@ -489,13 +497,21 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
   );
 
   const placeDemoOrderRemote = useCallback(
-    async (shippingAddress: RemoteShippingAddress): Promise<DemoOrder | null> => {
+    async (
+      shippingAddress: RemoteShippingAddress,
+      idempotencyKey?: string
+    ): Promise<DemoOrder | null> => {
       if (!authToken) return null;
       const newOrder = await createServerDemoOrder(authToken, {
         currency,
+        idempotencyKey,
         shippingAddress,
       });
-      setOrders((prev) => [newOrder, ...prev]);
+      setOrders((prev) =>
+        prev.some((existing) => existing.id === newOrder.id)
+          ? prev
+          : [newOrder, ...prev]
+      );
       setCartItems([]);
       setNotifications((prev) => [
         {

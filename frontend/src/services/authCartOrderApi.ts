@@ -149,6 +149,7 @@ export function createServerDemoOrder(
   token: string,
   input: {
     currency: CurrencyCode;
+    idempotencyKey?: string;
     shippingAddress: {
       fullName: string;
       email: string;
@@ -162,6 +163,9 @@ export function createServerDemoOrder(
   return requestJson<DemoOrder>(API_ENDPOINTS.orders.demoCheckout, {
     method: 'POST',
     token,
+    headers: input.idempotencyKey
+      ? { 'Idempotency-Key': input.idempotencyKey }
+      : undefined,
     body: JSON.stringify(input),
   });
 }

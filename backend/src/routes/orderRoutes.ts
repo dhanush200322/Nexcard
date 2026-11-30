@@ -13,6 +13,7 @@ export const orderRouter = Router();
 const createDemoOrderSchema = z
   .object({
     currency: z.enum(['USD', 'EUR', 'GBP']).default('USD'),
+    idempotencyKey: z.string().trim().min(8).max(120).optional(),
     shippingAddress: z
       .object({
         fullName: z.string().trim().min(2).max(100),

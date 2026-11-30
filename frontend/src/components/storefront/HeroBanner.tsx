@@ -64,6 +64,7 @@ export function HeroBanner({
               src="/images/products/prod-01-headphones.png"
               alt="Curated studio wireless headphones on minimalist plinth"
               fallbackKind="headphones"
+              eager
               className="nc-hero-lifestyle-img"
             />
           </div>

@@ -9,6 +9,7 @@ export interface FallbackImageProps {
   fallbackKind?: ProductVisualKind;
   fallbackTag?: string;
   compact?: boolean;
+  eager?: boolean;
   className?: string;
 }
 
@@ -18,6 +19,7 @@ export function FallbackImage({
   fallbackKind = 'deskpad',
   fallbackTag,
   compact = false,
+  eager = false,
   className = '',
 }: FallbackImageProps) {
   const [failed, setFailed] = useState(!src);
@@ -42,7 +44,7 @@ export function FallbackImage({
         src={src}
         alt={alt}
         className="nc-image-el"
-        loading="lazy"
+        loading={eager ? 'eager' : 'lazy'}
         onError={() => setFailed(true)}
       />
       {fallbackTag && !compact && <span className="nc-image-tag">{fallbackTag}</span>}

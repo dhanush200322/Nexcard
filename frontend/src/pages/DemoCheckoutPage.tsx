@@ -1,5 +1,5 @@
 import { CheckCircle2, LockKeyhole, ShieldAlert } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { StorefrontShell } from '../components/layout/StorefrontShell';
 import { EmptyState } from '../components/states/SystemStates';
@@ -48,6 +48,17 @@ export function DemoCheckoutPage() {
   const [step, setStep] = useState<CheckoutStep>('details');
   const [submitting, setSubmitting] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<DemoOrder | null>(null);
+  const idempotencyKeyRef = useRef<string | null>(null);
+
+  function getAttemptIdempotencyKey(): string {
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `idem-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    }
+    return idempotencyKeyRef.current;
+  }
 
   const [form, setForm] = useState<CheckoutFormState>({
     fullName: session.role !== 'guest' ? session.name : '',
@@ -102,17 +113,22 @@ export function DemoCheckoutPage() {
     setSubmitting(true);
 
     if (authToken) {
-      void placeDemoOrderRemote({
-        fullName: form.fullName.trim(),
-        email: form.email.trim(),
-        street: form.street.trim(),
-        city: form.city.trim(),
-        postalCode: form.postalCode.trim(),
-        country: form.country.trim(),
-      })
+      const attemptKey = getAttemptIdempotencyKey();
+      void placeDemoOrderRemote(
+        {
+          fullName: form.fullName.trim(),
+          email: form.email.trim(),
+          street: form.street.trim(),
+          city: form.city.trim(),
+          postalCode: form.postalCode.trim(),
+          country: form.country.trim(),
+        },
+        attemptKey
+      )
         .then((order) => {
           setSubmitting(false);
           if (order) {
+            idempotencyKeyRef.current = null;
             setConfirmedOrder(order);
             setStep('confirmation');
           }

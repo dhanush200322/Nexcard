@@ -41,7 +41,8 @@ export interface MarketplaceContextValue {
   orders: DemoOrder[];
   placeDemoOrder: (shippingAddress: DemoOrder['shippingAddress']) => DemoOrder | null;
   placeDemoOrderRemote: (
-    shippingAddress: RemoteShippingAddress
+    shippingAddress: RemoteShippingAddress,
+    idempotencyKey?: string
   ) => Promise<DemoOrder | null>;
   notifications: AppNotification[];
   unreadNotificationCount: number;

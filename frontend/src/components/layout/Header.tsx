@@ -177,11 +177,32 @@ export function Header({
             >
               Orders
             </Link>
-            <Button variant="secondary" size="sm">
+            <Link
+              to="/seller"
+              className="nc-btn nc-btn-secondary nc-btn-sm"
+              onClick={() => setMobileMenuOpen(false)}
+            >
               Sell on NexCart
-            </Button>
-            <Button variant="secondary" size="sm">
+            </Link>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onOpenAuthModal?.();
+              }}
+            >
               {activeUserLabel}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onOpenNotificationsDrawer?.();
+              }}
+            >
+              Notifications ({unreadNotifications})
             </Button>
             <Badge variant="info">Demo Mode</Badge>
           </div>
