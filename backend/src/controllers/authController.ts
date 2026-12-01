@@ -4,8 +4,14 @@ import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { getDatabaseHealth } from '../config/db.js';
 import { env } from '../config/env.js';
+import { Cart } from '../models/Cart.js';
+import { Notification } from '../models/Notification.js';
+import { Order } from '../models/Order.js';
+import { Review } from '../models/Review.js';
+import { SavedProduct } from '../models/SavedProduct.js';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
+import { recordAuditLog } from '../utils/audit.js';
 import { sendPasswordResetEmail } from '../utils/email.js';
 
 function signAccessToken(userId: string, role: string, tokenVersion = 0): string {
@@ -280,6 +286,102 @@ export async function resetPassword(
     res.status(200).json({
       success: true,
       message: 'Password has been reset successfully. Please sign in with your new password.',
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteMyAccount(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    if (!getDatabaseHealth().connected) {
+      throw new AppError(503, 'Database connection is unavailable', 'DATABASE_UNAVAILABLE');
+    }
+
+    const authUser = req.user!;
+    if (authUser.role === 'admin') {
+      throw new AppError(
+        400,
+        'Administrator accounts cannot be self-deleted',
+        'ADMIN_SELF_DELETE_FORBIDDEN'
+      );
+    }
+
+    const { password } = req.body as { password: string; confirmPhrase: 'DELETE' };
+    const user = await User.findById(authUser.id).select('+passwordHash');
+    if (!user || !user.isActive) {
+      throw new AppError(401, 'User account not found or inactive', 'UNAUTHORIZED');
+    }
+
+    const passwordMatches = await bcrypt.compare(password, user.passwordHash);
+    if (!passwordMatches) {
+      throw new AppError(401, 'Current password is incorrect', 'INVALID_CREDENTIALS');
+    }
+
+    const now = new Date();
+    const anonymizedEmail = `deleted-${String(user._id)}@anonymized.nexcart.local`;
+    const unguessableHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
+
+    user.name = 'Deleted User';
+    user.email = anonymizedEmail;
+    user.passwordHash = unguessableHash;
+    user.isActive = false;
+    user.deletedAt = now;
+    user.anonymizedAt = now;
+    user.passwordResetTokenHash = null;
+    user.passwordResetExpiresAt = null;
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+    await user.save();
+
+    const [, , , orderResult] = await Promise.all([
+      Cart.deleteMany({ userId: user._id }),
+      SavedProduct.deleteMany({ userId: user._id }),
+      Notification.deleteMany({ recipientId: user._id }),
+      Order.updateMany(
+        { userId: user._id },
+        {
+          $set: {
+            'shippingAddress.fullName': 'Deleted Customer',
+            'shippingAddress.email': 'deleted@anonymized.nexcart.local',
+            'shippingAddress.street': '[Redacted]',
+            'shippingAddress.postalCode': '[Redacted]',
+          },
+        }
+      ),
+      Review.updateMany({ userId: user._id }, { $set: { authorName: 'Deleted User' } }),
+    ]);
+
+    const ordersPreservedCount = orderResult.matchedCount ?? 0;
+
+    await recordAuditLog({
+      actor: {
+        id: authUser.id,
+        name: 'Deleted User',
+        email: '[redacted]',
+        role: authUser.role,
+      },
+      action: 'ACCOUNT_DELETED',
+      entityType: 'User',
+      entityId: String(user._id),
+      metadata: {
+        selfService: true,
+        anonymized: true,
+        ordersPreservedCount,
+      },
+    });
+
+    res.status(200).json({
+      success: true,
+      data: {
+        deleted: true,
+        anonymized: true,
+        ordersPreservedCount,
+      },
+      message: 'Your account has been deleted and personal details have been anonymized.',
     });
   } catch (err) {
     next(err);

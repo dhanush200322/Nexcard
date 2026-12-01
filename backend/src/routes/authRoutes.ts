@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import {
+  deleteMyAccount,
   forgotPassword,
   getMe,
   login,
@@ -70,6 +71,15 @@ const resetPasswordSchema = z
   })
   .strict();
 
+const deleteAccountSchema = z
+  .object({
+    password: z.string().min(1, 'Current password is required').max(128),
+    confirmPhrase: z.literal('DELETE', {
+      error: 'Type DELETE to confirm account deletion',
+    }),
+  })
+  .strict();
+
 authRouter.post(
   '/auth/register',
   registerRateLimiter,
@@ -96,3 +106,9 @@ authRouter.post(
 );
 authRouter.post('/auth/logout', logout);
 authRouter.get('/auth/me', requireAuth, getMe);
+authRouter.delete(
+  '/auth/me',
+  requireAuth,
+  validateRequest({ body: deleteAccountSchema }),
+  deleteMyAccount
+);

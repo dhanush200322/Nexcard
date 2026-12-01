@@ -11,6 +11,7 @@ import {
   addServerCartItem,
   clearServerCart,
   createServerDemoOrder,
+  deleteMyAccount,
   fetchCurrentUser,
   fetchServerCart,
   fetchServerOrders,
@@ -501,6 +502,48 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     }
   }, [authToken, liveApi, pushToast]);
 
+  const deleteAccountWithBackend = useCallback(
+    async (password: string, confirmPhrase: 'DELETE') => {
+      if (!authToken) {
+        throw new Error('Authentication required');
+      }
+      setAuthLoading(true);
+      try {
+        const res = await deleteMyAccount(authToken, { password, confirmPhrase });
+        pendingMergeRef.current = null;
+        setCartSyncError(null);
+        setCartSyncing(false);
+        writeStoredGuestCart([]);
+        setAuthToken(null);
+        try {
+          window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+        } catch {
+          // Ignore storage errors
+        }
+        setSession(liveApi ? ROLE_DEFAULTS.guest : ROLE_DEFAULTS.customer);
+        setCartItems(liveApi ? [] : INITIAL_DEMO_CART);
+        setCartNotices([]);
+        setOrders(liveApi ? [] : INITIAL_DEMO_ORDERS);
+        setNotifications(liveApi ? [] : INITIAL_NOTIFICATIONS);
+        setNotificationsError(null);
+        setWishlistItems([]);
+        setSavedProductIds([]);
+        setWishlistError(null);
+        pushToast({
+          variant: 'success',
+          title:
+            res.data.ordersPreservedCount > 0
+              ? `Account deleted and anonymized (${res.data.ordersPreservedCount} order record(s) preserved)`
+              : 'Account deleted and anonymized',
+        });
+        return { ordersPreservedCount: res.data.ordersPreservedCount };
+      } finally {
+        setAuthLoading(false);
+      }
+    },
+    [authToken, liveApi, pushToast]
+  );
+
   const switchDemoRole = useCallback(
     (role: DemoRole) => {
       setSession(ROLE_DEFAULTS[role]);
@@ -914,6 +957,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       loginWithBackend,
       registerWithBackend,
       logoutWithBackend,
+      deleteAccountWithBackend,
       switchDemoRole,
       signInDemo,
       signOutDemo,
@@ -965,6 +1009,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       loginWithBackend,
       registerWithBackend,
       logoutWithBackend,
+      deleteAccountWithBackend,
       switchDemoRole,
       signInDemo,
       signOutDemo,

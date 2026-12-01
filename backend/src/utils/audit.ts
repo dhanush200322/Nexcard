@@ -1,5 +1,6 @@
 import { AuditLog, type AuditEntityType } from '../models/AuditLog.js';
 import type { AuthenticatedUser } from '../middleware/auth.js';
+import { redactSensitiveObject } from './privacy.js';
 
 export async function recordAuditLog(params: {
   actor: AuthenticatedUser;
@@ -8,6 +9,9 @@ export async function recordAuditLog(params: {
   entityId: string;
   metadata?: Record<string, unknown>;
 }): Promise<void> {
+  const sanitizedMetadata =
+    (redactSensitiveObject(params.metadata ?? {}) as Record<string, unknown>) ?? {};
+
   await AuditLog.create({
     actorId: params.actor.id,
     actorEmail: params.actor.email,
@@ -15,6 +19,6 @@ export async function recordAuditLog(params: {
     action: params.action,
     entityType: params.entityType,
     entityId: params.entityId,
-    metadata: params.metadata ?? {},
+    metadata: sanitizedMetadata,
   });
 }

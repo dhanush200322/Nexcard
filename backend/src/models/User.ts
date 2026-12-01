@@ -11,6 +11,8 @@ export interface IUser extends Document {
   tokenVersion: number;
   passwordResetTokenHash?: string | null;
   passwordResetExpiresAt?: Date | null;
+  deletedAt?: Date | null;
+  anonymizedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -59,6 +61,14 @@ const userSchema = new Schema<IUser>(
       type: Date,
       default: null,
       select: false,
+    },
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
+    anonymizedAt: {
+      type: Date,
+      default: null,
     },
   },
   {

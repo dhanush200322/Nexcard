@@ -30,6 +30,10 @@ export interface MarketplaceContextValue {
   loginWithBackend: (email: string, password: string) => Promise<void>;
   registerWithBackend: (name: string, email: string, password: string) => Promise<void>;
   logoutWithBackend: () => Promise<void>;
+  deleteAccountWithBackend?: (
+    password: string,
+    confirmPhrase: 'DELETE'
+  ) => Promise<{ ordersPreservedCount: number }>;
   switchDemoRole: (role: DemoRole) => void;
   signInDemo: (name: string, email: string, role?: DemoRole) => void;
   signOutDemo: () => void;

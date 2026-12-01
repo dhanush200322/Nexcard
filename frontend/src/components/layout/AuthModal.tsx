@@ -18,6 +18,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
     loginWithBackend,
     registerWithBackend,
     logoutWithBackend,
+    deleteAccountWithBackend,
   } = useMarketplace();
 
   const [tab, setTab] = useState<AuthTab>('login');
@@ -25,10 +26,18 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteConfirmPhrase, setDeleteConfirmPhrase] = useState('');
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   function resetForm() {
     setErrorMsg(null);
     setPassword('');
+    setPrivacyOpen(false);
+    setDeletePassword('');
+    setDeleteConfirmPhrase('');
+    setDeleteError(null);
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -73,6 +82,36 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
     onClose();
   }
 
+  async function handleDeleteAccount(e: FormEvent) {
+    e.preventDefault();
+    setDeleteError(null);
+
+    if (!deletePassword) {
+      setDeleteError('Enter your current password to confirm account deletion.');
+      return;
+    }
+
+    if (deleteConfirmPhrase.trim() !== 'DELETE') {
+      setDeleteError('Type DELETE in all caps to confirm account deletion.');
+      return;
+    }
+
+    if (!deleteAccountWithBackend) {
+      setDeleteError('Account deletion is unavailable in this environment.');
+      return;
+    }
+
+    try {
+      await deleteAccountWithBackend(deletePassword, 'DELETE');
+      resetForm();
+      onClose();
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : 'Unable to delete account right now.'
+      );
+    }
+  }
+
   return (
     <Modal
       open={open}
@@ -102,7 +141,110 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
                 Admin Moderation
               </Link>
             )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setPrivacyOpen((prev) => !prev);
+                setDeleteError(null);
+              }}
+            >
+              {privacyOpen ? 'Hide Privacy Controls' : 'Privacy & Delete Account'}
+            </Button>
           </div>
+
+          {privacyOpen && (
+            <div
+              style={{
+                padding: '14px',
+                borderRadius: 'var(--nc-radius-md, 10px)',
+                border: '1px solid var(--nc-border)',
+                backgroundColor: 'var(--nc-page-bg)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
+              }}
+            >
+              <strong style={{ fontSize: '14px', color: 'var(--nc-text-primary)' }}>
+                Privacy &amp; Account Deletion
+              </strong>
+              {session.role === 'admin' ? (
+                <p style={{ margin: 0, fontSize: '13px', color: 'var(--nc-text-secondary)' }}>
+                  Administrator accounts cannot be self-deleted. Use another administrator
+                  account to manage platform roles.
+                </p>
+              ) : (
+                <form
+                  onSubmit={(e) => void handleDeleteAccount(e)}
+                  style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}
+                  noValidate
+                >
+                  <p style={{ margin: 0, fontSize: '13px', color: 'var(--nc-text-secondary)' }}>
+                    Deleting your account immediately ends all active sessions, removes your
+                    saved wishlist, cart, and notifications, and anonymizes your profile.
+                    Past demo order records remain preserved in anonymized form for
+                    historical and seller fulfillment integrity.
+                  </p>
+                  {deleteError && (
+                    <div
+                      role="alert"
+                      style={{
+                        padding: '8px 12px',
+                        borderRadius: '8px',
+                        backgroundColor: '#fef2f2',
+                        border: '1px solid var(--nc-error)',
+                        color: 'var(--nc-error)',
+                        fontSize: '13px',
+                      }}
+                    >
+                      {deleteError}
+                    </div>
+                  )}
+                  <Input
+                    label="Current Password"
+                    type="password"
+                    autoComplete="current-password"
+                    value={deletePassword}
+                    onChange={(e) => setDeletePassword(e.target.value)}
+                    placeholder="Enter your password"
+                    required
+                  />
+                  <Input
+                    label="Type DELETE to confirm"
+                    value={deleteConfirmPhrase}
+                    onChange={(e) => setDeleteConfirmPhrase(e.target.value)}
+                    placeholder="DELETE"
+                    required
+                  />
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setPrivacyOpen(false);
+                        setDeletePassword('');
+                        setDeleteConfirmPhrase('');
+                        setDeleteError(null);
+                      }}
+                      disabled={authLoading}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      variant="danger"
+                      size="sm"
+                      loading={authLoading}
+                    >
+                      Delete My Account
+                    </Button>
+                  </div>
+                </form>
+              )}
+            </div>
+          )}
           <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
             <Button variant="secondary" size="sm" onClick={onClose}>
               Close

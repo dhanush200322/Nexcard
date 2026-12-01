@@ -58,6 +58,7 @@ export const API_ENDPOINTS = {
     logout: '/api/v1/auth/logout',
     forgotPassword: '/api/v1/auth/forgot-password',
     resetPassword: '/api/v1/auth/reset-password',
+    me: '/api/v1/auth/me',
   },
   catalog: {
     categories: '/api/v1/categories',

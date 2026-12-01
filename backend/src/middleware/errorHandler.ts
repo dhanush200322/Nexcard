@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { ZodError } from 'zod';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
+import { redactSensitiveText } from '../utils/privacy.js';
 
 export function errorHandler(
   err: unknown,
@@ -103,7 +104,8 @@ export function errorHandler(
         : 'Internal server error';
 
   if (env.NODE_ENV !== 'test') {
-    console.error('[NexCart API Error]', err instanceof Error ? err.message : 'Unknown error');
+    const rawMsg = err instanceof Error ? err.message : 'Unknown error';
+    console.error('[NexCart API Error]', redactSensitiveText(rawMsg));
   }
 
   res.status(500).json({

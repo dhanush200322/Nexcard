@@ -132,6 +132,21 @@ export function logoutUser(token: string | null): Promise<{ success: boolean }> 
   });
 }
 
+export function deleteMyAccount(
+  token: string,
+  input: { password: string; confirmPhrase: 'DELETE' }
+): Promise<{
+  success: boolean;
+  data: { deleted: boolean; anonymized: boolean; ordersPreservedCount: number };
+  message: string;
+}> {
+  return requestJson(API_ENDPOINTS.auth.me, {
+    method: 'DELETE',
+    token,
+    body: JSON.stringify(input),
+  });
+}
+
 export function requestPasswordReset(
   email: string
 ): Promise<{ success: boolean; message: string }> {

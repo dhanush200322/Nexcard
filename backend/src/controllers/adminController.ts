@@ -8,6 +8,7 @@ import { SellerProfile } from '../models/SellerProfile.js';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { recordAuditLog } from '../utils/audit.js';
+import { maskEmail } from '../utils/privacy.js';
 import { recalculateProductRating } from './reviewController.js';
 
 export async function getAdminOverview(
@@ -395,7 +396,7 @@ export async function updateAdminUserStatus(
       entityType: 'User',
       entityId: String(target._id),
       metadata: {
-        targetEmail: target.email,
+        targetEmailMasked: maskEmail(target.email),
         previousActive,
         newActive: isActive,
       },
