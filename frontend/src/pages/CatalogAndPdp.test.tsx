@@ -9,10 +9,7 @@ import { ProductDetailPage } from './ProductDetailPage';
 function renderWithRoutes(initialRoute: string) {
   return render(
     <MarketplaceProvider>
-      <MemoryRouter
-        initialEntries={[initialRoute]}
-        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-      >
+      <MemoryRouter initialEntries={[initialRoute]}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/catalog" element={<CatalogPage />} />

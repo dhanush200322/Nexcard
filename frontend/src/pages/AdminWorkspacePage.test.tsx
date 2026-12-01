@@ -59,6 +59,7 @@ vi.mock('../services/sellerAdminApi', async () => {
     fetchAdminOrderById: vi.fn(),
     fetchAdminReviews: vi.fn(),
     moderateAdminReviewStatus: vi.fn(),
+    fetchAdminCategories: vi.fn(),
   };
 });
 
@@ -157,6 +158,7 @@ describe('AdminWorkspacePage — Task 7 User Management & Order Oversight', () =
     vi.mocked(sellerAdminApi.fetchSellerApplications).mockResolvedValue([]);
     vi.mocked(sellerAdminApi.fetchAdminProducts).mockResolvedValue([]);
     vi.mocked(sellerAdminApi.fetchAuditLogs).mockResolvedValue([]);
+    vi.mocked(sellerAdminApi.fetchAdminCategories).mockResolvedValue([]);
     vi.mocked(sellerAdminApi.fetchAdminUsers).mockResolvedValue({
       items: [ADMIN_USER, CUSTOMER_USER],
       pagination: {
@@ -258,6 +260,7 @@ describe('AdminWorkspacePage — Task 11 Review Moderation', () => {
     vi.mocked(sellerAdminApi.fetchSellerApplications).mockResolvedValue([]);
     vi.mocked(sellerAdminApi.fetchAdminProducts).mockResolvedValue([]);
     vi.mocked(sellerAdminApi.fetchAuditLogs).mockResolvedValue([]);
+    vi.mocked(sellerAdminApi.fetchAdminCategories).mockResolvedValue([]);
     vi.mocked(sellerAdminApi.fetchAdminUsers).mockResolvedValue({
       items: [],
       pagination: { page: 1, limit: 6, total: 0, totalPages: 1, hasNextPage: false, hasPrevPage: false },
