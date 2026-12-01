@@ -96,5 +96,8 @@ describe('NexCart UI Primitives (Step 1)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '2' }));
     expect(onPageChange).toHaveBeenCalledWith(2);
+
+    render(<Pagination currentPage={10} totalPages={25} onPageChange={onPageChange} />);
+    expect(screen.getByRole('button', { name: '25' })).toBeInTheDocument();
   });
 });

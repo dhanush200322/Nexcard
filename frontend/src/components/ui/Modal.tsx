@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import './Modal.css';
 
@@ -15,6 +16,8 @@ const FOCUSABLE_SELECTOR =
 
 export function Modal({ open, onClose, title, footer, children }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
@@ -24,12 +27,12 @@ export function Modal({ open, onClose, title, footer, children }: ModalProps) {
     if (dialogEl) {
       const focusables = dialogEl.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
       const target = focusables[0] ?? dialogEl;
-      target.focus();
+      target.focus({ preventScroll: true });
     }
 
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key === 'Tab' && dialogEl) {
@@ -56,14 +59,14 @@ export function Modal({ open, onClose, title, footer, children }: ModalProps) {
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       if (previousFocus && typeof previousFocus.focus === 'function') {
-        previousFocus.focus();
+        previousFocus.focus({ preventScroll: true });
       }
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
-  return (
+  const modalNode = (
     <div className="nc-ui-modal-backdrop" role="presentation" onClick={onClose}>
       <div
         ref={dialogRef}
@@ -90,4 +93,6 @@ export function Modal({ open, onClose, title, footer, children }: ModalProps) {
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
 }

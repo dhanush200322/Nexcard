@@ -158,6 +158,32 @@ export interface AdminOrdersPageDto {
   pagination: PaginationMeta;
 }
 
+export interface AdminReviewProductDto {
+  id: string;
+  title: string;
+  slug: string;
+  rating: number;
+  reviewCount: number;
+}
+
+export interface AdminReviewDto {
+  id: string;
+  product: AdminReviewProductDto;
+  authorName: string;
+  rating: number;
+  title: string;
+  comment: string;
+  verifiedPurchase: boolean;
+  status: 'published' | 'hidden';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminReviewsPageDto {
+  items: AdminReviewDto[];
+  pagination: PaginationMeta;
+}
+
 async function requestAuthEnvelope<T>(
   endpointPath: string,
   token: string,
@@ -505,4 +531,50 @@ export async function fetchAdminOrders(
 
 export function fetchAdminOrderById(token: string, id: string): Promise<AdminOrderDto> {
   return requestAuthJson<AdminOrderDto>(API_ENDPOINTS.admin.orderDetail(id), token);
+}
+
+export async function fetchAdminReviews(
+  token: string,
+  params: {
+    page?: number;
+    limit?: number;
+    status?: string;
+    rating?: string;
+  } = {}
+): Promise<AdminReviewsPageDto> {
+  const search = new URLSearchParams();
+  if (params.page) search.set('page', String(params.page));
+  if (params.limit) search.set('limit', String(params.limit));
+  if (params.status && params.status !== 'all') search.set('status', params.status);
+  if (params.rating && params.rating !== 'all') search.set('rating', params.rating);
+  const qs = search.toString();
+  const path = qs ? `${API_ENDPOINTS.admin.reviews}?${qs}` : API_ENDPOINTS.admin.reviews;
+
+  const res = await requestAuthEnvelope<AdminReviewDto[]>(path, token);
+  return {
+    items: res.data ?? [],
+    pagination: res.pagination ?? {
+      page: params.page ?? 1,
+      limit: params.limit ?? 10,
+      total: res.data?.length ?? 0,
+      totalPages: 1,
+      hasNextPage: false,
+      hasPrevPage: false,
+    },
+  };
+}
+
+export function moderateAdminReviewStatus(
+  token: string,
+  id: string,
+  status: 'published' | 'hidden',
+  reason?: string
+): Promise<AdminReviewDto> {
+  return requestAuthJson<AdminReviewDto>(API_ENDPOINTS.admin.reviewStatus(id), token, {
+    method: 'PATCH',
+    body: JSON.stringify({
+      status,
+      ...(reason && reason.trim() ? { reason: reason.trim() } : {}),
+    }),
+  });
 }

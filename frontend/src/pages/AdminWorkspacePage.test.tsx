@@ -5,6 +5,7 @@ import * as sellerAdminApi from '../services/sellerAdminApi';
 import type {
   AdminOrderDto,
   AdminOverviewDto,
+  AdminReviewDto,
   AdminUserDto,
 } from '../services/sellerAdminApi';
 import { AdminWorkspacePage } from './AdminWorkspacePage';
@@ -56,6 +57,8 @@ vi.mock('../services/sellerAdminApi', async () => {
     updateAdminUserStatus: vi.fn(),
     fetchAdminOrders: vi.fn(),
     fetchAdminOrderById: vi.fn(),
+    fetchAdminReviews: vi.fn(),
+    moderateAdminReviewStatus: vi.fn(),
   };
 });
 
@@ -112,6 +115,33 @@ const SAMPLE_ORDER: AdminOrderDto = {
   ],
 };
 
+const PUBLISHED_REVIEW: AdminReviewDto = {
+  id: 'rev-1',
+  product: {
+    id: 'p-1',
+    title: 'Studio Wireless Headphones',
+    slug: 'studio-wireless-headphones',
+    rating: 4.5,
+    reviewCount: 2,
+  },
+  authorName: 'Alex Buyer',
+  rating: 5,
+  title: 'Balanced soundstage',
+  comment: 'Comfortable fit and clean highs across long sessions.',
+  verifiedPurchase: true,
+  status: 'published',
+  createdAt: '2026-01-16T10:00:00.000Z',
+  updatedAt: '2026-01-16T10:00:00.000Z',
+};
+
+const HIDDEN_REVIEW: AdminReviewDto = {
+  ...PUBLISHED_REVIEW,
+  id: 'rev-2',
+  rating: 2,
+  title: 'Shipping box scuffed',
+  status: 'hidden',
+};
+
 function renderAdmin() {
   return render(
     <MemoryRouter>
@@ -140,6 +170,17 @@ describe('AdminWorkspacePage — Task 7 User Management & Order Oversight', () =
     });
     vi.mocked(sellerAdminApi.fetchAdminOrders).mockResolvedValue({
       items: [SAMPLE_ORDER],
+      pagination: {
+        page: 1,
+        limit: 6,
+        total: 1,
+        totalPages: 1,
+        hasNextPage: false,
+        hasPrevPage: false,
+      },
+    });
+    vi.mocked(sellerAdminApi.fetchAdminReviews).mockResolvedValue({
+      items: [PUBLISHED_REVIEW],
       pagination: {
         page: 1,
         limit: 6,
@@ -207,5 +248,119 @@ describe('AdminWorkspacePage — Task 7 User Management & Order Oversight', () =
 
     expect(await screen.findByText('No orders found')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /retry/i })).toBeInTheDocument();
+  });
+});
+
+describe('AdminWorkspacePage — Task 11 Review Moderation', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(sellerAdminApi.fetchAdminOverview).mockResolvedValue(OVERVIEW);
+    vi.mocked(sellerAdminApi.fetchSellerApplications).mockResolvedValue([]);
+    vi.mocked(sellerAdminApi.fetchAdminProducts).mockResolvedValue([]);
+    vi.mocked(sellerAdminApi.fetchAuditLogs).mockResolvedValue([]);
+    vi.mocked(sellerAdminApi.fetchAdminUsers).mockResolvedValue({
+      items: [],
+      pagination: { page: 1, limit: 6, total: 0, totalPages: 1, hasNextPage: false, hasPrevPage: false },
+    });
+    vi.mocked(sellerAdminApi.fetchAdminOrders).mockResolvedValue({
+      items: [],
+      pagination: { page: 1, limit: 6, total: 0, totalPages: 1, hasNextPage: false, hasPrevPage: false },
+    });
+  });
+
+  it('filters reviews, hides a published review with reason, publishes a hidden review, and handles failures', async () => {
+    vi.mocked(sellerAdminApi.fetchAdminReviews)
+      .mockResolvedValueOnce({
+        items: [PUBLISHED_REVIEW],
+        pagination: { page: 1, limit: 6, total: 1, totalPages: 1, hasNextPage: false, hasPrevPage: false },
+      })
+      .mockResolvedValueOnce({
+        items: [HIDDEN_REVIEW],
+        pagination: { page: 1, limit: 6, total: 1, totalPages: 1, hasNextPage: false, hasPrevPage: false },
+      })
+      .mockResolvedValue({
+        items: [{ ...HIDDEN_REVIEW, status: 'published' }],
+        pagination: { page: 1, limit: 6, total: 1, totalPages: 1, hasNextPage: false, hasPrevPage: false },
+      });
+
+    vi.mocked(sellerAdminApi.moderateAdminReviewStatus)
+      .mockResolvedValueOnce({ ...PUBLISHED_REVIEW, status: 'hidden' })
+      .mockRejectedValueOnce(new Error('Moderation update failed'))
+      .mockResolvedValueOnce({ ...HIDDEN_REVIEW, status: 'published' });
+
+    renderAdmin();
+
+    expect(await screen.findByText('Review Moderation (1)')).toBeInTheDocument();
+    expect(screen.getByText(/Balanced soundstage/i)).toBeInTheDocument();
+
+    // Hide published review with reason
+    fireEvent.click(screen.getByRole('button', { name: 'Hide Review' }));
+    expect(await screen.findByText('Hide Review: Balanced soundstage')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Moderation Reason/i), {
+      target: { value: 'Off-topic comment' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm Hide' }));
+
+    await waitFor(() =>
+      expect(sellerAdminApi.moderateAdminReviewStatus).toHaveBeenCalledWith(
+        'admin-test-token',
+        'rev-1',
+        'hidden',
+        'Off-topic comment'
+      )
+    );
+    expect(pushToastMock).toHaveBeenCalledWith(
+      expect.objectContaining({ variant: 'success', title: 'Review hidden' })
+    );
+
+    // Next fetch shows hidden review -> error then publish success
+    expect(await screen.findByRole('button', { name: 'Publish Review' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Publish Review' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm Publish' }));
+
+    await waitFor(() =>
+      expect(pushToastMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variant: 'error',
+          title: 'Review moderation failed',
+          message: 'Moderation update failed',
+        })
+      )
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm Publish' }));
+    await waitFor(() =>
+      expect(pushToastMock).toHaveBeenCalledWith(
+        expect.objectContaining({ variant: 'success', title: 'Review published' })
+      )
+    );
+
+    // Filter by status calls API with status
+    fireEvent.change(screen.getByLabelText('Review status'), {
+      target: { value: 'hidden' },
+    });
+    await waitFor(() =>
+      expect(sellerAdminApi.fetchAdminReviews).toHaveBeenLastCalledWith(
+        'admin-test-token',
+        expect.objectContaining({ status: 'hidden', page: 1 })
+      )
+    );
+  });
+
+  it('shows loading, empty, and error states for Review Moderation', async () => {
+    vi.mocked(sellerAdminApi.fetchAdminReviews)
+      .mockRejectedValueOnce(new Error('Reviews fetch failed'))
+      .mockResolvedValueOnce({
+        items: [],
+        pagination: { page: 1, limit: 6, total: 0, totalPages: 1, hasNextPage: false, hasPrevPage: false },
+      });
+
+    renderAdmin();
+
+    expect(await screen.findByText('Review Moderation (0)')).toBeInTheDocument();
+    const retryButtons = await screen.findAllByRole('button', { name: /retry/i });
+    fireEvent.click(retryButtons[0]);
+
+    expect(await screen.findByText('No reviews found')).toBeInTheDocument();
   });
 });

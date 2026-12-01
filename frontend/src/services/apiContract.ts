@@ -93,5 +93,7 @@ export const API_ENDPOINTS = {
     userStatus: (id: string) => `/api/v1/admin/users/${encodeURIComponent(id)}/status`,
     orders: '/api/v1/admin/orders',
     orderDetail: (id: string) => `/api/v1/admin/orders/${encodeURIComponent(id)}`,
+    reviews: '/api/v1/admin/reviews',
+    reviewStatus: (id: string) => `/api/v1/admin/reviews/${encodeURIComponent(id)}/status`,
   },
 } as const;

@@ -8,8 +8,21 @@
 
 .nc-ui-page-numbers {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: var(--nc-space-1);
+}
+
+.nc-ui-page-ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 36px;
+  color: var(--nc-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .nc-ui-page-btn {

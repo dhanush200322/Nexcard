@@ -25,7 +25,7 @@
 .nc-admin-section-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: var(--nc-space-3, 12px);
   margin-bottom: var(--nc-space-4, 16px);
@@ -43,6 +43,23 @@
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--nc-space-3, 12px);
+}
+
+.nc-admin-filters .nc-ui-field {
+  width: auto;
+  min-width: 140px;
+  flex: 0 1 auto;
+}
+
+@media (max-width: 640px) {
+  .nc-admin-filters {
+    width: 100%;
+  }
+
+  .nc-admin-filters .nc-ui-field {
+    width: 100%;
+    flex: 1 1 100%;
+  }
 }
 
 .nc-admin-list {
@@ -136,4 +153,27 @@
 
 .nc-admin-detail-item:last-child {
   border-bottom: none;
+}
+
+.nc-admin-review-comment {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--nc-text-primary);
+  word-break: break-word;
+}
+
+.nc-admin-review-product-link {
+  color: var(--nc-brand-primary);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.nc-admin-review-product-link:hover {
+  color: var(--nc-brand-primary-hover);
+}
+
+.nc-admin-review-rating {
+  color: var(--nc-warning);
+  font-weight: 600;
 }

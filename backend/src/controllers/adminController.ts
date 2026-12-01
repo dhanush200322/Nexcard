@@ -3,10 +3,12 @@ import mongoose from 'mongoose';
 import { AuditLog } from '../models/AuditLog.js';
 import { Order } from '../models/Order.js';
 import { Product } from '../models/Product.js';
+import { Review, type ReviewStatus } from '../models/Review.js';
 import { SellerProfile } from '../models/SellerProfile.js';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { recordAuditLog } from '../utils/audit.js';
+import { recalculateProductRating } from './reviewController.js';
 
 export async function getAdminOverview(
   _req: Request,
@@ -609,6 +611,180 @@ export async function listAuditLogs(
         totalPages,
         hasNextPage: page < totalPages,
         hasPrevPage: page > 1,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+interface PopulatedReviewProduct {
+  _id?: unknown;
+  title?: string;
+  slug?: string;
+  rating?: number;
+  reviewCount?: number;
+}
+
+function formatAdminReview(review: {
+  _id: unknown;
+  productId: unknown;
+  authorName: string;
+  rating: number;
+  title: string;
+  comment: string;
+  verifiedPurchase: boolean;
+  status: ReviewStatus;
+  createdAt: Date;
+  updatedAt: Date;
+}) {
+  const populated =
+    review.productId && typeof review.productId === 'object' && '_id' in review.productId
+      ? (review.productId as PopulatedReviewProduct)
+      : null;
+
+  return {
+    id: String(review._id),
+    product: populated
+      ? {
+          id: String(populated._id ?? ''),
+          title: populated.title ?? 'Catalog Product',
+          slug: populated.slug ?? '',
+          rating: populated.rating ?? 0,
+          reviewCount: populated.reviewCount ?? 0,
+        }
+      : {
+          id: String(review.productId ?? ''),
+          title: 'Catalog Product',
+          slug: '',
+          rating: 0,
+          reviewCount: 0,
+        },
+    authorName: review.authorName,
+    rating: review.rating,
+    title: review.title,
+    comment: review.comment,
+    verifiedPurchase: review.verifiedPurchase,
+    status: review.status,
+    createdAt: review.createdAt,
+    updatedAt: review.updatedAt,
+  };
+}
+
+export async function listAdminReviews(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const {
+      page = 1,
+      limit = 10,
+      status,
+      rating,
+    } = req.query as unknown as {
+      page?: number;
+      limit?: number;
+      status?: 'all' | ReviewStatus;
+      rating?: number;
+    };
+
+    const filter: Record<string, unknown> = {};
+    if (status && status !== 'all') {
+      filter.status = status;
+    }
+    if (rating !== undefined) {
+      filter.rating = rating;
+    }
+
+    const skip = (page - 1) * limit;
+    const [reviews, total] = await Promise.all([
+      Review.find(filter)
+        .select('productId authorName rating title comment verifiedPurchase status createdAt updatedAt')
+        .populate('productId', 'title slug rating reviewCount')
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      Review.countDocuments(filter),
+    ]);
+
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+
+    res.status(200).json({
+      success: true,
+      data: reviews.map((review) => formatAdminReview(review)),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function moderateReviewStatus(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const adminUser = req.user!;
+    const id = String(req.params.id ?? '').trim();
+    if (!mongoose.isValidObjectId(id)) {
+      throw new AppError(400, 'Invalid review identifier format', 'INVALID_ID');
+    }
+
+    const { status, reason } = req.body as {
+      status: ReviewStatus;
+      reason?: string;
+    };
+
+    const review = await Review.findById(id);
+    if (!review) {
+      throw new AppError(404, 'Review not found', 'REVIEW_NOT_FOUND');
+    }
+
+    const previousStatus = review.status;
+    const changed = previousStatus !== status;
+
+    if (changed) {
+      review.status = status;
+      await review.save();
+    }
+
+    // Always recalculate product rating/count so product aggregate remains consistent.
+    const summary = await recalculateProductRating(review.productId);
+
+    if (changed) {
+      const sanitizedReason = reason?.trim();
+      await recordAuditLog({
+        actor: adminUser,
+        action: 'ADMIN_REVIEW_MODERATED',
+        entityType: 'Review',
+        entityId: String(review._id),
+        metadata: {
+          productId: String(review.productId),
+          previousStatus,
+          newStatus: status,
+          ...(sanitizedReason ? { reason: sanitizedReason } : {}),
+        },
+      });
+    }
+
+    await review.populate('productId', 'title slug rating reviewCount');
+
+    res.status(200).json({
+      success: true,
+      data: formatAdminReview(review),
+      meta: {
+        ...summary,
+        unchanged: !changed,
       },
     });
   } catch (err) {

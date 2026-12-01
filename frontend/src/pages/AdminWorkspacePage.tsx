@@ -9,15 +9,18 @@ import {
   fetchAdminOrders,
   fetchAdminOverview,
   fetchAdminProducts,
+  fetchAdminReviews,
   fetchAdminUsers,
   fetchAuditLogs,
   fetchSellerApplications,
   moderateAdminProductStatus,
+  moderateAdminReviewStatus,
   reviewSellerApplication,
   updateAdminUserStatus,
   type AdminApplicationDto,
   type AdminOrderDto,
   type AdminOverviewDto,
+  type AdminReviewDto,
   type AdminUserDto,
   type AuditLogDto,
   type SellerProductDto,
@@ -44,6 +47,21 @@ const ORDER_STATUS_OPTIONS = [
   { value: 'Confirmed', label: 'Confirmed' },
   { value: 'Shipped', label: 'Shipped' },
   { value: 'Delivered', label: 'Delivered' },
+];
+
+const REVIEW_STATUS_OPTIONS = [
+  { value: 'all', label: 'All statuses' },
+  { value: 'published', label: 'Published' },
+  { value: 'hidden', label: 'Hidden' },
+];
+
+const REVIEW_RATING_OPTIONS = [
+  { value: 'all', label: 'All ratings' },
+  { value: '5', label: '5 stars' },
+  { value: '4', label: '4 stars' },
+  { value: '3', label: '3 stars' },
+  { value: '2', label: '2 stars' },
+  { value: '1', label: '1 star' },
 ];
 
 export function AdminWorkspacePage() {
@@ -85,15 +103,33 @@ export function AdminWorkspacePage() {
   const [orderDetailError, setOrderDetailError] = useState<string | null>(null);
   const [selectedOrderDetail, setSelectedOrderDetail] = useState<AdminOrderDto | null>(null);
 
+  // Review moderation state
+  const [adminReviews, setAdminReviews] = useState<AdminReviewDto[]>([]);
+  const [reviewsPage, setReviewsPage] = useState(1);
+  const [reviewsTotalPages, setReviewsTotalPages] = useState(1);
+  const [reviewsTotal, setReviewsTotal] = useState(0);
+  const [reviewStatusFilter, setReviewStatusFilter] = useState('all');
+  const [reviewRatingFilter, setReviewRatingFilter] = useState('all');
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [reviewsError, setReviewsError] = useState<string | null>(null);
+  const [reviewModerationTarget, setReviewModerationTarget] = useState<{
+    review: AdminReviewDto;
+    nextStatus: 'published' | 'hidden';
+  } | null>(null);
+  const [reviewModerationReason, setReviewModerationReason] = useState('');
+  const [moderatingReview, setModeratingReview] = useState(false);
+
   const isAdmin = Boolean(authToken && session.role === 'admin');
 
-  const loadAdminData = useCallback(async () => {
+  const loadAdminData = useCallback(async (options?: { silent?: boolean }) => {
     if (!authToken || session.role !== 'admin') {
       setLoading(false);
       return;
     }
-    setLoading(true);
-    setErrorMsg(null);
+    if (!options?.silent) {
+      setLoading(true);
+      setErrorMsg(null);
+    }
     try {
       const [ov, apps, prods, logs] = await Promise.all([
         fetchAdminOverview(authToken),
@@ -106,9 +142,13 @@ export function AdminWorkspacePage() {
       setProducts(prods);
       setAuditLogs(logs);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to load admin console');
+      if (!options?.silent) {
+        setErrorMsg(err instanceof Error ? err.message : 'Failed to load admin console');
+      }
     } finally {
-      setLoading(false);
+      if (!options?.silent) {
+        setLoading(false);
+      }
     }
   }, [authToken, session.role]);
 
@@ -165,6 +205,61 @@ export function AdminWorkspacePage() {
   useEffect(() => {
     void loadAdminOrders();
   }, [loadAdminOrders]);
+
+  const loadAdminReviews = useCallback(async () => {
+    if (!authToken || session.role !== 'admin') return;
+    setReviewsLoading(true);
+    setReviewsError(null);
+    try {
+      const res = await fetchAdminReviews(authToken, {
+        page: reviewsPage,
+        limit: 6,
+        status: reviewStatusFilter,
+        rating: reviewRatingFilter,
+      });
+      setAdminReviews(res.items);
+      setReviewsTotalPages(res.pagination.totalPages);
+      setReviewsTotal(res.pagination.total);
+    } catch (err) {
+      setReviewsError(err instanceof Error ? err.message : 'Failed to load reviews');
+    } finally {
+      setReviewsLoading(false);
+    }
+  }, [authToken, session.role, reviewsPage, reviewStatusFilter, reviewRatingFilter]);
+
+  useEffect(() => {
+    void loadAdminReviews();
+  }, [loadAdminReviews]);
+
+  async function handleConfirmReviewModeration() {
+    if (!authToken || !reviewModerationTarget) return;
+    const { review, nextStatus } = reviewModerationTarget;
+    setModeratingReview(true);
+    try {
+      await moderateAdminReviewStatus(
+        authToken,
+        review.id,
+        nextStatus,
+        reviewModerationReason
+      );
+      pushToast({
+        variant: 'success',
+        title: nextStatus === 'hidden' ? 'Review hidden' : 'Review published',
+        message: `${review.product.title} • "${review.title}"`,
+      });
+      setReviewModerationTarget(null);
+      setReviewModerationReason('');
+      await Promise.all([loadAdminReviews(), loadAdminData({ silent: true })]);
+    } catch (err) {
+      pushToast({
+        variant: 'error',
+        title: 'Review moderation failed',
+        message: err instanceof Error ? err.message : 'Could not update review status',
+      });
+    } finally {
+      setModeratingReview(false);
+    }
+  }
 
   async function handleReviewApplication(
     id: string,
@@ -611,6 +706,134 @@ export function AdminWorkspacePage() {
             </div>
           </Card>
 
+          {/* Review Moderation */}
+          <Card padding="lg">
+            <div className="nc-admin-section-head">
+              <h2 className="nc-admin-section-title">
+                Review Moderation ({reviewsTotal})
+              </h2>
+              <div className="nc-admin-filters">
+                <Select
+                  label="Review status"
+                  value={reviewStatusFilter}
+                  onChange={(e) => {
+                    setReviewStatusFilter(e.target.value);
+                    setReviewsPage(1);
+                  }}
+                  options={REVIEW_STATUS_OPTIONS}
+                />
+                <Select
+                  label="Rating"
+                  value={reviewRatingFilter}
+                  onChange={(e) => {
+                    setReviewRatingFilter(e.target.value);
+                    setReviewsPage(1);
+                  }}
+                  options={REVIEW_RATING_OPTIONS}
+                />
+              </div>
+            </div>
+
+            {reviewsLoading ? (
+              <p className="nc-admin-row-meta" role="status">
+                Loading reviews...
+              </p>
+            ) : reviewsError ? (
+              <ErrorBanner onRetry={() => void loadAdminReviews()} />
+            ) : adminReviews.length === 0 ? (
+              <EmptyState
+                title="No reviews found"
+                description="No customer reviews match the selected status or rating filters."
+                actionLabel="Reset Review Filters"
+                onReset={() => {
+                  setReviewStatusFilter('all');
+                  setReviewRatingFilter('all');
+                  setReviewsPage(1);
+                }}
+              />
+            ) : (
+              <>
+                <div className="nc-admin-list">
+                  {adminReviews.map((rev) => (
+                    <div key={rev.id} className="nc-admin-row">
+                      <div className="nc-admin-row-main">
+                        <div className="nc-admin-row-title">
+                          <span className="nc-admin-review-rating">★ {rev.rating}/5</span>{' '}
+                          &bull; {rev.title}
+                        </div>
+                        <div className="nc-admin-row-meta">
+                          Product:{' '}
+                          {rev.product.slug ? (
+                            <Link
+                              to={`/products/${rev.product.slug}`}
+                              className="nc-admin-review-product-link"
+                            >
+                              {rev.product.title}
+                            </Link>
+                          ) : (
+                            rev.product.title
+                          )}{' '}
+                          &bull; By {rev.authorName} &bull;{' '}
+                          {new Date(rev.createdAt).toLocaleDateString()}
+                        </div>
+                        <p className="nc-admin-review-comment">{rev.comment}</p>
+                      </div>
+                      <div className="nc-admin-row-actions">
+                        {rev.verifiedPurchase && (
+                          <Badge variant="brand">Verified Purchase</Badge>
+                        )}
+                        <Badge
+                          variant={rev.status === 'published' ? 'success' : 'warning'}
+                        >
+                          {rev.status}
+                        </Badge>
+                        {rev.status === 'published' ? (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => {
+                              setReviewModerationTarget({
+                                review: rev,
+                                nextStatus: 'hidden',
+                              });
+                              setReviewModerationReason('');
+                            }}
+                          >
+                            Hide Review
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            onClick={() => {
+                              setReviewModerationTarget({
+                                review: rev,
+                                nextStatus: 'published',
+                              });
+                              setReviewModerationReason('');
+                            }}
+                          >
+                            Publish Review
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {reviewsTotalPages > 1 && (
+                  <div style={{ marginTop: '16px' }}>
+                    <Pagination
+                      currentPage={reviewsPage}
+                      totalPages={reviewsTotalPages}
+                      onPageChange={setReviewsPage}
+                    />
+                  </div>
+                )}
+              </>
+            )}
+          </Card>
+
           <Card padding="lg">
             <h2 className="nc-admin-section-title" style={{ marginBottom: '12px' }}>
               Recent Audit Logs ({auditLogs.length})
@@ -792,6 +1015,61 @@ export function AdminWorkspacePage() {
             </div>
           </div>
         ) : null}
+      </Modal>
+
+      {/* Confirm Review Moderation Modal */}
+      <Modal
+        open={Boolean(reviewModerationTarget)}
+        onClose={() => {
+          if (!moderatingReview) {
+            setReviewModerationTarget(null);
+            setReviewModerationReason('');
+          }
+        }}
+        title={
+          reviewModerationTarget?.nextStatus === 'hidden'
+            ? `Hide Review: ${reviewModerationTarget.review.title}`
+            : `Publish Review: ${reviewModerationTarget?.review.title ?? ''}`
+        }
+        footer={
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setReviewModerationTarget(null);
+                setReviewModerationReason('');
+              }}
+              disabled={moderatingReview}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              loading={moderatingReview}
+              onClick={() => void handleConfirmReviewModeration()}
+            >
+              {reviewModerationTarget?.nextStatus === 'hidden'
+                ? 'Confirm Hide'
+                : 'Confirm Publish'}
+            </Button>
+          </div>
+        }
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <p style={{ margin: 0, fontSize: '14px', color: 'var(--nc-text-secondary)' }}>
+            {reviewModerationTarget?.nextStatus === 'hidden'
+              ? `Hiding this review on "${reviewModerationTarget.review.product.title}" excludes it from public listings and recalculates the product rating.`
+              : `Publishing this review on "${reviewModerationTarget?.review.product.title ?? ''}" restores it to public listings and recalculates the product rating.`}
+          </p>
+          <Input
+            label="Moderation Reason (Optional)"
+            value={reviewModerationReason}
+            onChange={(e) => setReviewModerationReason(e.target.value)}
+            placeholder="Optional note recorded in admin audit logs"
+          />
+        </div>
       </Modal>
     </StorefrontShell>
   );

@@ -6,10 +6,12 @@ import {
   getSellerApplicationById,
   listAdminOrders,
   listAdminProducts,
+  listAdminReviews,
   listAdminUsers,
   listAuditLogs,
   listSellerApplications,
   moderateProductStatus,
+  moderateReviewStatus,
   reviewSellerApplication,
   updateAdminUserStatus,
 } from '../controllers/adminController.js';
@@ -83,6 +85,22 @@ const listAdminOrdersQuerySchema = z
   })
   .strict();
 
+const listAdminReviewsQuerySchema = z
+  .object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(50).default(10),
+    status: z.enum(['all', 'published', 'hidden']).optional(),
+    rating: z.coerce.number().int().min(1).max(5).optional(),
+  })
+  .strict();
+
+const moderateReviewStatusBodySchema = z
+  .object({
+    status: z.enum(['published', 'hidden']),
+    reason: z.string().trim().max(300).optional(),
+  })
+  .strict();
+
 adminRouter.use('/admin', requireAuth, requireRole('admin'));
 
 adminRouter.get('/admin/overview', getAdminOverview);
@@ -135,4 +153,14 @@ adminRouter.get(
   '/admin/orders/:id',
   validateRequest({ params: idParamSchema }),
   getAdminOrderById
+);
+adminRouter.get(
+  '/admin/reviews',
+  validateRequest({ query: listAdminReviewsQuerySchema }),
+  listAdminReviews
+);
+adminRouter.patch(
+  '/admin/reviews/:id/status',
+  validateRequest({ params: idParamSchema, body: moderateReviewStatusBodySchema }),
+  moderateReviewStatus
 );
