@@ -15,6 +15,7 @@ export interface ICartItem {
 export interface ICart extends Document {
   userId: Types.ObjectId;
   items: ICartItem[];
+  lastMergeKey?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -49,6 +50,10 @@ const cartSchema = new Schema<ICart>(
     items: {
       type: [cartItemSchema],
       default: [],
+    },
+    lastMergeKey: {
+      type: String,
+      trim: true,
     },
   },
   {

@@ -34,6 +34,9 @@ export function StorefrontShell({
     cartCount,
     cartSubtotalUsd,
     cartNotices,
+    cartSyncing,
+    cartSyncError,
+    retryCartMerge,
     dismissCartNotice,
     updateCartQuantity,
     removeFromCart,
@@ -88,6 +91,9 @@ export function StorefrontShell({
         currency={currency}
         subtotalUsd={cartSubtotalUsd}
         notices={cartNotices}
+        syncing={cartSyncing}
+        syncError={cartSyncError}
+        onRetryMerge={retryCartMerge}
         onDismissNotice={dismissCartNotice}
         onUpdateQuantity={updateCartQuantity}
         onRemoveItem={removeFromCart}

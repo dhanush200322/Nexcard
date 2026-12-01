@@ -4,6 +4,7 @@ import {
   addCartItem,
   clearCart,
   getCart,
+  mergeCart,
   removeCartItem,
   updateCartItem,
 } from '../controllers/cartController.js';
@@ -31,11 +32,19 @@ const productIdParamSchema = z.object({
   productId: z.string().trim().min(1).max(120),
 });
 
+const mergeCartSchema = z
+  .object({
+    items: z.array(addCartItemSchema).min(1, 'At least one guest cart item is required').max(50),
+    idempotencyKey: z.string().trim().min(8).max(120).optional(),
+  })
+  .strict();
+
 cartRouter.use('/cart', requireAuth);
 
 cartRouter.get('/cart', getCart);
 cartRouter.post('/cart', validateRequest({ body: addCartItemSchema }), addCartItem);
 cartRouter.post('/cart/items', validateRequest({ body: addCartItemSchema }), addCartItem);
+cartRouter.post('/cart/merge', validateRequest({ body: mergeCartSchema }), mergeCart);
 cartRouter.patch(
   '/cart/items/:productId',
   validateRequest({ params: productIdParamSchema, body: updateCartItemSchema }),

@@ -16,6 +16,9 @@ export function CartPage() {
     cartCount,
     cartSubtotalUsd,
     cartNotices,
+    cartSyncing,
+    cartSyncError,
+    retryCartMerge,
     dismissCartNotice,
     currency,
     updateCartQuantity,
@@ -50,6 +53,56 @@ export function CartPage() {
           </Button>
         )}
       </header>
+
+      {cartSyncing && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            padding: '12px 14px',
+            marginBottom: '16px',
+            borderRadius: 'var(--nc-radius-sm)',
+            border: '1px solid var(--nc-border)',
+            backgroundColor: 'var(--nc-surface)',
+            color: 'var(--nc-text-secondary)',
+            fontSize: '13px',
+          }}
+        >
+          Syncing and merging your cart...
+        </div>
+      )}
+
+      {cartSyncError && (
+        <div
+          role="alert"
+          style={{
+            padding: '12px 14px',
+            marginBottom: '16px',
+            borderRadius: 'var(--nc-radius-sm)',
+            border: '1px solid var(--nc-error)',
+            backgroundColor: 'var(--nc-surface)',
+            color: 'var(--nc-error)',
+            fontSize: '13px',
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '10px',
+          }}
+        >
+          <span>{cartSyncError}</span>
+          {retryCartMerge && (
+            <Button
+              size="sm"
+              variant="secondary"
+              loading={Boolean(cartSyncing)}
+              onClick={() => void retryCartMerge()}
+            >
+              Retry Cart Merge
+            </Button>
+          )}
+        </div>
+      )}
 
       {cartNotices.length > 0 && (
         <div

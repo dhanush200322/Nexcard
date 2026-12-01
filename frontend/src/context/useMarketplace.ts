@@ -37,6 +37,9 @@ export interface MarketplaceContextValue {
   cartCount: number;
   cartSubtotalUsd: number;
   cartNotices: CartReconciliationNotice[];
+  cartSyncing?: boolean;
+  cartSyncError?: string | null;
+  retryCartMerge?: () => Promise<void>;
   dismissCartNotice: (productId: string, type: CartReconciliationNotice['type']) => void;
   clearCartNotices: () => void;
   addToCart: (product: ProductItem, quantity?: number, variant?: string) => void;

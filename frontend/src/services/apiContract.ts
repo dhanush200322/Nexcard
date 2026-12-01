@@ -66,6 +66,7 @@ export const API_ENDPOINTS = {
   },
   cart: {
     base: '/api/v1/cart',
+    merge: '/api/v1/cart/merge',
   },
   orders: {
     demoCheckout: '/api/v1/orders/demo',

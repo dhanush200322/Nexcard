@@ -16,6 +16,7 @@ import {
   fetchServerOrders,
   loginUser,
   logoutUser,
+  mergeServerCart,
   registerUser,
   removeServerCartItem,
   updateServerCartItem,
@@ -45,6 +46,40 @@ import type { CurrencyCode, ProductItem } from '../types/storefront';
 import { MarketplaceContext, type RemoteShippingAddress } from './useMarketplace';
 
 const AUTH_TOKEN_STORAGE_KEY = 'nexcart_auth_token';
+const GUEST_CART_STORAGE_KEY = 'nexcart.guest.cart.v1';
+
+function readStoredGuestCart(): CartLineItem[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(GUEST_CART_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is CartLineItem =>
+        Boolean(item) &&
+        typeof item === 'object' &&
+        typeof (item as CartLineItem).productId === 'string' &&
+        typeof (item as CartLineItem).quantity === 'number' &&
+        (item as CartLineItem).quantity >= 1
+    );
+  } catch {
+    return [];
+  }
+}
+
+function writeStoredGuestCart(items: CartLineItem[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (items.length === 0) {
+      window.localStorage.removeItem(GUEST_CART_STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(GUEST_CART_STORAGE_KEY, JSON.stringify(items));
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 const ROLE_DEFAULTS: Record<DemoRole, DemoUserSession> = {
   guest: { role: 'guest', name: 'Guest Shopper', email: '' },
@@ -64,6 +99,15 @@ const ROLE_DEFAULTS: Record<DemoRole, DemoUserSession> = {
   admin: { role: 'admin', name: 'Platform Moderator', email: 'admin@nexcart.demo' },
 };
 
+function initialHasToken(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return Boolean(window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY));
+  } catch {
+    return false;
+  }
+}
+
 export function MarketplaceProvider({ children }: { children: ReactNode }) {
   const liveApi = isLiveCatalogEnabled();
   const [currency, setCurrency] = useState<CurrencyCode>('USD');
@@ -79,10 +123,16 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<DemoUserSession>(
     liveApi ? ROLE_DEFAULTS.guest : ROLE_DEFAULTS.customer
   );
-  const [cartItems, setCartItems] = useState<CartLineItem[]>(
-    liveApi ? [] : INITIAL_DEMO_CART
-  );
+  const [cartItems, setCartItems] = useState<CartLineItem[]>(() => {
+    if (!liveApi) return INITIAL_DEMO_CART;
+    return initialHasToken() ? [] : readStoredGuestCart();
+  });
   const [cartNotices, setCartNotices] = useState<CartReconciliationNotice[]>([]);
+  const [cartSyncing, setCartSyncing] = useState(false);
+  const [cartSyncError, setCartSyncError] = useState<string | null>(null);
+  const pendingMergeRef = useRef<{ items: CartLineItem[]; idempotencyKey: string } | null>(null);
+  const cartSyncingRef = useRef(false);
+  const skipNextAuthEffectRef = useRef(false);
   const [orders, setOrders] = useState<DemoOrder[]>(
     liveApi ? [] : INITIAL_DEMO_ORDERS
   );
@@ -156,9 +206,13 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     setCartNotices([]);
   }, []);
 
-  const syncAccountData = useCallback(async (token: string) => {
-    const [cartRes, ordersRes, notifRes, wishlistRes] = await Promise.all([
-      fetchServerCart(token),
+  useEffect(() => {
+    if (!liveApi || authToken || pendingMergeRef.current) return;
+    writeStoredGuestCart(cartItems);
+  }, [authToken, cartItems, liveApi]);
+
+  const syncAccountNonCartData = useCallback(async (token: string) => {
+    const [ordersRes, notifRes, wishlistRes] = await Promise.all([
       fetchServerOrders(token),
       fetchNotifications(token, { limit: 30 }).catch(() => ({
         items: [] as AppNotification[],
@@ -170,16 +224,93 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
         total: 0,
       })),
     ]);
-    setCartItems(cartRes.items);
-    if (cartRes.notices && cartRes.notices.length > 0) {
-      mergeCartNotices(cartRes.notices);
-    }
     setOrders(ordersRes);
     setNotifications(notifRes.items);
     setWishlistItems(wishlistRes.items);
     setSavedProductIds(wishlistRes.savedProductIds);
     setWishlistError(null);
-  }, [mergeCartNotices]);
+  }, []);
+
+  const syncAccountData = useCallback(
+    async (
+      token: string,
+      guestSnapshot: CartLineItem[] = [],
+      existingMergeKey?: string
+    ) => {
+      if (guestSnapshot.length > 0) {
+        const idempotencyKey =
+          existingMergeKey ??
+          `merge-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+        pendingMergeRef.current = { items: guestSnapshot, idempotencyKey };
+        cartSyncingRef.current = true;
+        setCartSyncing(true);
+        setCartSyncError(null);
+        try {
+          const merged = await mergeServerCart(
+            token,
+            guestSnapshot.map((item) => ({
+              productId: item.slug || item.productId,
+              quantity: item.quantity,
+              variant: item.variant,
+            })),
+            idempotencyKey
+          );
+          pendingMergeRef.current = null;
+          writeStoredGuestCart([]);
+          setCartItems(merged.items);
+          if (merged.notices && merged.notices.length > 0) {
+            mergeCartNotices(merged.notices);
+          }
+        } catch (err) {
+          const msg =
+            err instanceof Error
+              ? err.message
+              : 'Unable to merge your guest cart with your account. Your guest items are preserved.';
+          setCartItems(guestSnapshot);
+          setCartSyncError(msg);
+          pushToast({
+            variant: 'error',
+            title: 'Cart merge failed',
+            message: 'Your guest cart items are preserved. You can retry merging in your cart.',
+          });
+        } finally {
+          cartSyncingRef.current = false;
+          setCartSyncing(false);
+        }
+        await syncAccountNonCartData(token);
+        return;
+      }
+
+      if (pendingMergeRef.current) {
+        await syncAccountNonCartData(token);
+        return;
+      }
+
+      setCartSyncing(true);
+      try {
+        const [cartRes] = await Promise.all([
+          fetchServerCart(token),
+          syncAccountNonCartData(token),
+        ]);
+        setCartItems(cartRes.items);
+        if (cartRes.notices && cartRes.notices.length > 0) {
+          mergeCartNotices(cartRes.notices);
+        }
+      } finally {
+        setCartSyncing(false);
+      }
+    },
+    [mergeCartNotices, pushToast, syncAccountNonCartData]
+  );
+
+  const retryCartMerge = useCallback(async () => {
+    if (!authToken || !pendingMergeRef.current || cartSyncingRef.current) return;
+    await syncAccountData(
+      authToken,
+      pendingMergeRef.current.items,
+      pendingMergeRef.current.idempotencyKey
+    );
+  }, [authToken, syncAccountData]);
 
   const refreshWishlist = useCallback(async () => {
     if (!authToken) {
@@ -205,6 +336,10 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!liveApi || !authToken) return;
+    if (skipNextAuthEffectRef.current) {
+      skipNextAuthEffectRef.current = false;
+      return;
+    }
     let active = true;
     setAuthLoading(true);
 
@@ -216,7 +351,8 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
           name: user.name,
           email: user.email,
         });
-        await syncAccountData(authToken);
+        const storedGuest = readStoredGuestCart();
+        await syncAccountData(authToken, storedGuest);
       })
       .catch(() => {
         if (!active) return;
@@ -278,7 +414,13 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string) => {
       setAuthLoading(true);
       try {
+        const guestSnapshot = !authToken
+          ? cartItems.length > 0
+            ? [...cartItems]
+            : readStoredGuestCart()
+          : [];
         const res = await loginUser({ email, password });
+        skipNextAuthEffectRef.current = true;
         setAuthToken(res.token);
         try {
           window.localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, res.token);
@@ -290,20 +432,26 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
           name: res.user.name,
           email: res.user.email,
         });
-        await syncAccountData(res.token);
+        await syncAccountData(res.token, guestSnapshot);
         pushToast({ variant: 'success', title: `Signed in as ${res.user.name}` });
       } finally {
         setAuthLoading(false);
       }
     },
-    [pushToast, syncAccountData]
+    [authToken, cartItems, pushToast, syncAccountData]
   );
 
   const registerWithBackend = useCallback(
     async (name: string, email: string, password: string) => {
       setAuthLoading(true);
       try {
+        const guestSnapshot = !authToken
+          ? cartItems.length > 0
+            ? [...cartItems]
+            : readStoredGuestCart()
+          : [];
         const res = await registerUser({ name, email, password });
+        skipNextAuthEffectRef.current = true;
         setAuthToken(res.token);
         try {
           window.localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, res.token);
@@ -315,19 +463,23 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
           name: res.user.name,
           email: res.user.email,
         });
-        await syncAccountData(res.token);
+        await syncAccountData(res.token, guestSnapshot);
         pushToast({ variant: 'success', title: `Account created for ${res.user.name}` });
       } finally {
         setAuthLoading(false);
       }
     },
-    [pushToast, syncAccountData]
+    [authToken, cartItems, pushToast, syncAccountData]
   );
 
   const logoutWithBackend = useCallback(async () => {
     setAuthLoading(true);
     try {
       await logoutUser(authToken).catch(() => undefined);
+      pendingMergeRef.current = null;
+      setCartSyncError(null);
+      setCartSyncing(false);
+      writeStoredGuestCart([]);
       setAuthToken(null);
       try {
         window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
@@ -769,6 +921,9 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       cartCount,
       cartSubtotalUsd,
       cartNotices,
+      cartSyncing,
+      cartSyncError,
+      retryCartMerge,
       dismissCartNotice,
       clearCartNotices,
       addToCart,
@@ -817,6 +972,9 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       cartCount,
       cartSubtotalUsd,
       cartNotices,
+      cartSyncing,
+      cartSyncError,
+      retryCartMerge,
       dismissCartNotice,
       clearCartNotices,
       addToCart,

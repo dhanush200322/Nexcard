@@ -356,3 +356,162 @@ export async function clearCart(
     next(err);
   }
 }
+
+const MAX_ITEM_QUANTITY = 99;
+
+export async function mergeCart(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const userId = req.user!.id;
+    const { items: rawGuestItems, idempotencyKey: bodyKey } = req.body as {
+      items: Array<{ productId: string; quantity: number; variant?: string }>;
+      idempotencyKey?: string;
+    };
+
+    const headerKey = req.get('Idempotency-Key')?.trim();
+    const idempotencyKey = headerKey || bodyKey?.trim() || undefined;
+
+    let cart = await Cart.findOne({ userId });
+    if (!cart) {
+      cart = new Cart({ userId, items: [] });
+    }
+
+    if (idempotencyKey && cart.lastMergeKey === idempotencyKey) {
+      const { cart: reconciled, notices } = await reconcileCart(cart);
+      res.status(200).json({
+        success: true,
+        data: formatCartPayload(reconciled.items, notices),
+        meta: { idempotentReplay: true },
+      });
+      return;
+    }
+
+    const mergeNotices: CartReconciliationNotice[] = [];
+
+    for (const guestItem of rawGuestItems) {
+      const trimmedId = guestItem.productId.trim();
+      if (!trimmedId || !SLUG_OR_ID_PATTERN.test(trimmedId)) {
+        mergeNotices.push({
+          productId: trimmedId || 'invalid',
+          title: 'Unavailable item',
+          type: 'removed_unavailable',
+          message: 'An invalid item from your guest cart could not be added.',
+        });
+        continue;
+      }
+
+      const query = mongoose.isValidObjectId(trimmedId)
+        ? { _id: trimmedId }
+        : { slug: trimmedId.toLowerCase() };
+
+      const product = await Product.findOne(query).lean();
+      if (!product || product.status !== 'active' || product.stock <= 0) {
+        mergeNotices.push({
+          productId: product ? String(product._id) : trimmedId,
+          title: product?.title ?? 'Unavailable item',
+          type: 'removed_unavailable',
+          message: `${product?.title ?? 'An item'} from your guest cart is no longer available.`,
+        });
+        continue;
+      }
+
+      const requestedVariant = guestItem.variant?.trim();
+      if (
+        requestedVariant &&
+        Array.isArray(product.variants) &&
+        product.variants.length > 0 &&
+        !product.variants.includes(requestedVariant)
+      ) {
+        mergeNotices.push({
+          productId: String(product._id),
+          title: product.title,
+          type: 'removed_unavailable',
+          message: `${product.title} (${requestedVariant}) is no longer an available variant.`,
+        });
+        continue;
+      }
+
+      const normalizedVariant = requestedVariant || product.variants?.[0];
+      const maxAllowed = Math.min(MAX_ITEM_QUANTITY, product.stock);
+
+      const existingIndex = cart.items.findIndex(
+        (item) =>
+          String(item.productId) === String(product._id) &&
+          (item.variant ?? '') === (normalizedVariant ?? '')
+      );
+
+      if (existingIndex >= 0) {
+        const previousQty = cart.items[existingIndex].quantity;
+        const combinedRaw = previousQty + guestItem.quantity;
+        const boundedQty = Math.min(combinedRaw, maxAllowed);
+
+        if (boundedQty < combinedRaw) {
+          mergeNotices.push({
+            productId: String(product._id),
+            title: product.title,
+            type: 'stock_clamped',
+            message: `${product.title} quantity was capped at ${boundedQty} based on available stock and order limits.`,
+            previousQuantity: combinedRaw,
+            newQuantity: boundedQty,
+          });
+        }
+
+        cart.items[existingIndex].quantity = boundedQty;
+        cart.items[existingIndex].unitPriceUsd = product.priceUsd;
+        cart.items[existingIndex].maxStock = product.stock;
+        cart.items[existingIndex].title = product.title;
+        cart.items[existingIndex].sellerName = product.sellerName;
+        cart.items[existingIndex].slug = product.slug;
+        cart.items[existingIndex].imageUrl = product.imageUrl;
+      } else {
+        const boundedQty = Math.min(guestItem.quantity, maxAllowed);
+        if (boundedQty < guestItem.quantity) {
+          mergeNotices.push({
+            productId: String(product._id),
+            title: product.title,
+            type: 'stock_clamped',
+            message: `${product.title} quantity was adjusted from ${guestItem.quantity} to ${boundedQty} based on available stock.`,
+            previousQuantity: guestItem.quantity,
+            newQuantity: boundedQty,
+          });
+        }
+
+        cart.items.push({
+          productId: product._id as mongoose.Types.ObjectId,
+          slug: product.slug,
+          title: product.title,
+          sellerName: product.sellerName,
+          unitPriceUsd: product.priceUsd,
+          quantity: boundedQty,
+          maxStock: product.stock,
+          imageUrl: product.imageUrl,
+          variant: normalizedVariant,
+        });
+      }
+    }
+
+    if (idempotencyKey) {
+      cart.lastMergeKey = idempotencyKey;
+    }
+
+    await cart.save();
+    const { cart: reconciled, notices: reconcileNotices } = await reconcileCart(cart);
+
+    // Deduplicate notices by productId:type if both merge & reconcile flagged the same item
+    const noticeMap = new Map<string, CartReconciliationNotice>();
+    for (const notice of [...reconcileNotices, ...mergeNotices]) {
+      noticeMap.set(`${notice.productId}:${notice.type}`, notice);
+    }
+
+    res.status(200).json({
+      success: true,
+      data: formatCartPayload(reconciled.items, Array.from(noticeMap.values())),
+      meta: { idempotentReplay: false },
+    });
+  } catch (err) {
+    next(err);
+  }
+}

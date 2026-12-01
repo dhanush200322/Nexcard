@@ -13,6 +13,9 @@ interface DemoCartDrawerProps {
   currency: CurrencyCode;
   subtotalUsd: number;
   notices?: CartReconciliationNotice[];
+  syncing?: boolean;
+  syncError?: string | null;
+  onRetryMerge?: () => Promise<void>;
   onDismissNotice?: (productId: string, type: CartReconciliationNotice['type']) => void;
   onUpdateQuantity: (productId: string, quantity: number, variant?: string) => void;
   onRemoveItem: (productId: string, variant?: string) => void;
@@ -26,6 +29,9 @@ export function DemoCartDrawer({
   currency,
   subtotalUsd,
   notices = [],
+  syncing = false,
+  syncError = null,
+  onRetryMerge,
   onDismissNotice,
   onUpdateQuantity,
   onRemoveItem,
@@ -82,6 +88,56 @@ export function DemoCartDrawer({
       title={`Demo Cart (${items.reduce((s, i) => s + i.quantity, 0)})`}
       footer={footer}
     >
+      {syncing && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            padding: '10px 12px',
+            marginBottom: '12px',
+            borderRadius: 'var(--nc-radius-sm)',
+            border: '1px solid var(--nc-border)',
+            backgroundColor: 'var(--nc-page-bg)',
+            color: 'var(--nc-text-secondary)',
+            fontSize: '13px',
+          }}
+        >
+          Syncing and merging your cart...
+        </div>
+      )}
+
+      {syncError && (
+        <div
+          role="alert"
+          style={{
+            padding: '10px 12px',
+            marginBottom: '12px',
+            borderRadius: 'var(--nc-radius-sm)',
+            border: '1px solid var(--nc-error)',
+            backgroundColor: 'var(--nc-surface)',
+            color: 'var(--nc-error)',
+            fontSize: '13px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px',
+          }}
+        >
+          <span>{syncError}</span>
+          {onRetryMerge && (
+            <div>
+              <Button
+                size="sm"
+                variant="secondary"
+                loading={syncing}
+                onClick={() => void onRetryMerge()}
+              >
+                Retry Cart Merge
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
       {notices.length > 0 && (
         <div className="nc-cart-reconcile-stack" role="status" aria-live="polite">
           {notices.map((notice) => (

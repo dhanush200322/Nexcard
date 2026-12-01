@@ -219,6 +219,22 @@ export function clearServerCart(token: string): Promise<ServerCartDto> {
   });
 }
 
+export function mergeServerCart(
+  token: string,
+  items: Array<{ productId: string; quantity: number; variant?: string }>,
+  idempotencyKey?: string
+): Promise<ServerCartDto> {
+  return requestJson<ServerCartDto>(API_ENDPOINTS.cart.merge, {
+    method: 'POST',
+    token,
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    body: JSON.stringify({
+      items,
+      ...(idempotencyKey ? { idempotencyKey } : {}),
+    }),
+  });
+}
+
 export function createServerDemoOrder(
   token: string,
   input: {
