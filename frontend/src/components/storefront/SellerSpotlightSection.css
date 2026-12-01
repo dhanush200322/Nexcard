@@ -46,7 +46,7 @@
   gap: 4px;
   padding: 3px var(--nc-space-2);
   border-radius: var(--nc-radius-sm);
-  background-color: rgba(255, 255, 255, 0.94);
+  background-color: var(--nc-surface-translucent, rgba(255, 255, 255, 0.94));
   border: 1px solid var(--nc-border);
   font-size: 11px;
   font-weight: 600;

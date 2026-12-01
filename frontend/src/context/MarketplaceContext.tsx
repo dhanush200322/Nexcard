@@ -44,7 +44,11 @@ import type {
   ToastMessage,
 } from '../types/marketplace';
 import type { CurrencyCode, ProductItem } from '../types/storefront';
-import { MarketplaceContext, type RemoteShippingAddress } from './useMarketplace';
+import {
+  MarketplaceContext,
+  type DirectCheckoutItemInput,
+  type RemoteShippingAddress,
+} from './useMarketplace';
 
 const AUTH_TOKEN_STORAGE_KEY = 'nexcart_auth_token';
 const GUEST_CART_STORAGE_KEY = 'nexcart.guest.cart.v1';
@@ -76,6 +80,36 @@ function writeStoredGuestCart(items: CartLineItem[]): void {
       window.localStorage.removeItem(GUEST_CART_STORAGE_KEY);
     } else {
       window.localStorage.setItem(GUEST_CART_STORAGE_KEY, JSON.stringify(items));
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+const BUY_NOW_STORAGE_KEY = 'nexcart_buy_now_item';
+
+function readStoredBuyNowItem(): CartLineItem | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(BUY_NOW_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CartLineItem>;
+    if (!parsed || typeof parsed.productId !== 'string' || typeof parsed.quantity !== 'number') {
+      return null;
+    }
+    return parsed as CartLineItem;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredBuyNowItem(item: CartLineItem | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (item) {
+      window.sessionStorage.setItem(BUY_NOW_STORAGE_KEY, JSON.stringify(item));
+    } else {
+      window.sessionStorage.removeItem(BUY_NOW_STORAGE_KEY);
     }
   } catch {
     // Ignore storage errors
@@ -144,6 +178,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
   const [notificationsError, setNotificationsError] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [buyNowItem, setBuyNowItem] = useState<CartLineItem | null>(() => readStoredBuyNowItem());
   const [wishlistItems, setWishlistItems] = useState<WishlistItemDto[]>([]);
   const [savedProductIds, setSavedProductIds] = useState<string[]>([]);
   const [wishlistLoading, setWishlistLoading] = useState(false);
@@ -726,10 +761,55 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     setCartItems([]);
   }, [authToken]);
 
+  const clearBuyNow = useCallback(() => {
+    setBuyNowItem(null);
+    writeStoredBuyNowItem(null);
+  }, []);
+
+  const startBuyNow = useCallback(
+    (product: ProductItem, quantity = 1, variant?: string): boolean => {
+      if (product.stock <= 0) {
+        pushToast({
+          variant: 'warning',
+          title: 'Product unavailable',
+          message: `${product.title} is currently out of stock.`,
+        });
+        return false;
+      }
+
+      const boundedQty = Math.min(product.stock, Math.max(1, Math.floor(quantity)));
+      const chosenVariant = variant ?? product.variants?.[0];
+      const nextItem: CartLineItem = {
+        productId: product.id,
+        slug: product.slug,
+        title: product.title,
+        sellerName: product.sellerName,
+        unitPriceUsd: product.priceUsd,
+        quantity: boundedQty,
+        maxStock: product.stock,
+        imageUrl: product.imageUrl,
+        variant: chosenVariant,
+      };
+      setBuyNowItem(nextItem);
+      writeStoredBuyNowItem(nextItem);
+      return true;
+    },
+    [pushToast]
+  );
+
   const placeDemoOrder = useCallback(
-    (shippingAddress: DemoOrder['shippingAddress']): DemoOrder | null => {
-      if (cartItems.length === 0) return null;
-      const subtotalUsd = cartItems.reduce(
+    (
+      shippingAddress: DemoOrder['shippingAddress'],
+      directItem?: DirectCheckoutItemInput
+    ): DemoOrder | null => {
+      const sourceItems = directItem
+        ? buyNowItem && buyNowItem.productId === directItem.productId
+          ? [{ ...buyNowItem, quantity: directItem.quantity, variant: directItem.variant ?? buyNowItem.variant }]
+          : []
+        : cartItems;
+
+      if (sourceItems.length === 0) return null;
+      const subtotalUsd = sourceItems.reduce(
         (sum, item) => sum + item.unitPriceUsd * item.quantity,
         0
       );
@@ -745,7 +825,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
         shippingUsd: 0,
         totalUsd: subtotalUsd,
         shippingAddress,
-        items: cartItems.map((item) => ({
+        items: sourceItems.map((item) => ({
           productId: item.productId,
           title: item.title,
           sellerName: item.sellerName,
@@ -757,7 +837,11 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       };
 
       setOrders((prev) => [newOrder, ...prev]);
-      setCartItems([]);
+      if (directItem) {
+        clearBuyNow();
+      } else {
+        setCartItems([]);
+      }
       setNotifications((prev) => [
         {
           id: `notif-${Date.now()}`,
@@ -776,18 +860,20 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       });
       return newOrder;
     },
-    [cartItems, currency, orders.length, pushToast]
+    [buyNowItem, cartItems, clearBuyNow, currency, orders.length, pushToast]
   );
 
   const placeDemoOrderRemote = useCallback(
     async (
       shippingAddress: RemoteShippingAddress,
-      idempotencyKey?: string
+      idempotencyKey?: string,
+      directItem?: DirectCheckoutItemInput
     ): Promise<DemoOrder | null> => {
       if (!authToken) return null;
       const newOrder = await createServerDemoOrder(authToken, {
         currency,
         idempotencyKey,
+        ...(directItem ? { directItem } : {}),
         shippingAddress,
       });
       setOrders((prev) =>
@@ -795,7 +881,11 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
           ? prev
           : [newOrder, ...prev]
       );
-      setCartItems([]);
+      if (directItem) {
+        clearBuyNow();
+      } else {
+        setCartItems([]);
+      }
       setNotifications((prev) => [
         {
           id: `notif-${Date.now()}`,
@@ -814,7 +904,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       });
       return newOrder;
     },
-    [authToken, currency, pushToast]
+    [authToken, clearBuyNow, currency, pushToast]
   );
 
   const markNotificationRead = useCallback(
@@ -971,6 +1061,9 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       dismissCartNotice,
       clearCartNotices,
       addToCart,
+      buyNowItem,
+      startBuyNow,
+      clearBuyNow,
       updateCartQuantity,
       removeFromCart,
       clearCart,
@@ -1023,6 +1116,9 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       dismissCartNotice,
       clearCartNotices,
       addToCart,
+      buyNowItem,
+      startBuyNow,
+      clearBuyNow,
       updateCartQuantity,
       removeFromCart,
       clearCart,

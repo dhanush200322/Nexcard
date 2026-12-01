@@ -1,0 +1,50 @@
+/* NexCart Theme Extension Layer (non-protected) — builds on tokens.css */
+:root {
+  --nc-on-primary: #FFFFFF;
+  --nc-error-bg: #FEF2F2;
+  --nc-surface-elevated: #F2F4F1;
+  --nc-brand-panel-bg: #263B35;
+  --nc-brand-panel-text: #FFFFFF;
+  --nc-brand-panel-sub: #E9EFEC;
+  --nc-overlay-backdrop: rgba(18, 24, 21, 0.48);
+  --nc-brand-text: #263B35;
+  --nc-surface-translucent: rgba(255, 255, 255, 0.94);
+}
+
+[data-theme='dark'] {
+  --nc-brand-primary: #3A6B5C;
+  --nc-brand-primary-hover: #477E6D;
+  --nc-brand-soft: #1D2924;
+  --nc-page-bg: #101513;
+  --nc-surface: #171E1B;
+  --nc-surface-elevated: #1E2723;
+  --nc-border: #2A3530;
+  --nc-text-primary: #EDF2EF;
+  --nc-text-secondary: #A6B2AC;
+  --nc-text-muted: #78847E;
+  --nc-success: #4AA074;
+  --nc-warning: #D19A45;
+  --nc-error: #D96B68;
+  --nc-error-bg: #2B1819;
+  --nc-info: #6298C2;
+  --nc-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --nc-on-primary: #FFFFFF;
+  --nc-brand-panel-bg: #182923;
+  --nc-brand-panel-text: #EDF2EF;
+  --nc-brand-panel-sub: #B8C9C2;
+  --nc-overlay-backdrop: rgba(4, 7, 6, 0.72);
+  --nc-brand-text: #8AD0B8;
+  --nc-surface-translucent: rgba(23, 30, 27, 0.94);
+}
+
+[data-theme='dark'] select,
+[data-theme='dark'] input,
+[data-theme='dark'] textarea {
+  color-scheme: dark;
+}
+
+[data-theme='dark'] code {
+  background-color: var(--nc-surface-elevated);
+  padding: 1px 5px;
+  border-radius: 4px;
+}

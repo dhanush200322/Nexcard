@@ -90,7 +90,7 @@ a {
 
 .nc-btn-primary {
   background-color: var(--nc-brand-primary);
-  color: var(--nc-surface);
+  color: var(--nc-on-primary, #ffffff);
 }
 
 .nc-btn-primary:hover:not(:disabled) {

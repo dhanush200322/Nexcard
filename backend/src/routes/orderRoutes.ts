@@ -23,6 +23,14 @@ const createDemoOrderSchema = z
   .object({
     currency: z.enum(['USD', 'EUR', 'GBP']).default('USD'),
     idempotencyKey: z.string().trim().min(8).max(120).optional(),
+    directItem: z
+      .object({
+        productId: z.string().trim().min(1).max(120),
+        quantity: z.coerce.number().int().min(1).max(20),
+        variant: z.string().trim().max(80).optional(),
+      })
+      .strict()
+      .optional(),
     shippingAddress: z
       .object({
         fullName: z.string().trim().min(2).max(100),

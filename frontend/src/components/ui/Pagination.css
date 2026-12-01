@@ -55,7 +55,7 @@
 .nc-ui-page-btn.is-active {
   background-color: var(--nc-brand-primary);
   border-color: var(--nc-brand-primary);
-  color: var(--nc-surface);
+  color: var(--nc-on-primary, #ffffff);
 }
 
 .nc-ui-page-btn:disabled {

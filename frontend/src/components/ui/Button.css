@@ -50,7 +50,7 @@
 
 .nc-ui-btn--primary {
   background-color: var(--nc-brand-primary);
-  color: var(--nc-surface);
+  color: var(--nc-on-primary, #ffffff);
 }
 
 .nc-ui-btn--primary:hover:not(:disabled) {
@@ -59,7 +59,7 @@
 
 .nc-ui-btn--secondary {
   background-color: var(--nc-surface);
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
   border-color: var(--nc-border);
 }
 
@@ -70,7 +70,7 @@
 
 .nc-ui-btn--soft {
   background-color: var(--nc-brand-soft);
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
   border-color: var(--nc-border);
 }
 
@@ -80,7 +80,7 @@
 
 .nc-ui-btn--danger {
   background-color: var(--nc-error);
-  color: var(--nc-surface);
+  color: var(--nc-on-primary, #ffffff);
 }
 
 .nc-ui-btn--danger:hover:not(:disabled) {
@@ -94,5 +94,5 @@
 
 .nc-ui-btn--ghost:hover:not(:disabled) {
   background-color: var(--nc-brand-soft);
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
 }

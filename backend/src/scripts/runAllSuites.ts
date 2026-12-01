@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 process.env.NODE_ENV = 'test';
 
 const SUITES = [
+  { name: 'test:buy-now', script: 'src/scripts/testBuyNowDirectCheckout.ts' },
   { name: 'test:prod', script: 'src/scripts/testProductionReadinessTask18.ts' },
   { name: 'test:privacy', script: 'src/scripts/testPrivacyLifecycleTask17.ts' },
   { name: 'test:categories', script: 'src/scripts/testCategoryHierarchyTask15.ts' },

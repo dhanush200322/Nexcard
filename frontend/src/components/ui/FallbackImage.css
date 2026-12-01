@@ -31,11 +31,11 @@
   position: absolute;
   top: 10px;
   left: 10px;
-  background-color: rgba(255, 255, 255, 0.92);
+  background-color: var(--nc-surface-translucent, rgba(255, 255, 255, 0.92));
   border: 1px solid var(--nc-border);
   border-radius: var(--nc-radius-sm);
   padding: 2px var(--nc-space-2);
   font-size: 10px;
   font-weight: 700;
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
 }

@@ -255,6 +255,11 @@ export function createServerDemoOrder(
   input: {
     currency: CurrencyCode;
     idempotencyKey?: string;
+    directItem?: {
+      productId: string;
+      quantity: number;
+      variant?: string;
+    };
     shippingAddress: {
       fullName: string;
       email: string;

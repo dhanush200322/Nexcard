@@ -1,5 +1,6 @@
 import type { CurrencyCode } from '../../types/storefront';
 import { CURRENCY_CONFIG } from '../../data/mockStorefront';
+import { ThemeSelector } from './ThemeSelector';
 import './MarketBar.css';
 
 interface MarketBarProps {
@@ -34,6 +35,7 @@ export function MarketBar({ currency, onCurrencyChange }: MarketBarProps) {
               );
             })}
           </div>
+          <ThemeSelector />
         </div>
         <span className="nc-demo-notice">
           MVP Demo Environment &bull; Unpaid Demo Checkout

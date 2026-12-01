@@ -1,5 +1,5 @@
 import { ArrowRight, Heart } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useMarketplace } from '../../context/useMarketplace';
 import { formatMoney } from '../../data/mockStorefront';
 import type { CurrencyCode, ProductItem } from '../../types/storefront';
@@ -20,7 +20,8 @@ export function ProductCard({
   isAdding = false,
   onAddToCart,
 }: ProductCardProps) {
-  const { isProductSaved, isWishlistPending, toggleWishlist } = useMarketplace();
+  const navigate = useNavigate();
+  const { isProductSaved, isWishlistPending, toggleWishlist, startBuyNow } = useMarketplace();
   const outOfStock = product.stock <= 0;
   const detailUrl = `/products/${product.slug}`;
   const variantCount = product.variants?.length ?? 0;
@@ -80,19 +81,34 @@ export function ProductCard({
           <StockBadge stock={product.stock} />
         </div>
 
-        <Button
-          variant="primary"
-          fullWidth
-          loading={isAdding}
-          disabled={outOfStock}
-          onClick={() => onAddToCart(product)}
-        >
-          {isAdding
-            ? 'Adding to Demo Cart...'
-            : outOfStock
-              ? 'Out of Stock'
-              : 'Add to Cart'}
-        </Button>
+        {outOfStock ? (
+          <Button variant="secondary" fullWidth disabled>
+            Out of Stock
+          </Button>
+        ) : (
+          <div className="nc-product-actions">
+            <Button
+              variant="secondary"
+              size="sm"
+              loading={isAdding}
+              onClick={() => onAddToCart(product)}
+            >
+              {isAdding ? 'Adding to Demo Cart...' : 'Add to Cart'}
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={isAdding}
+              onClick={() => {
+                if (startBuyNow?.(product, 1)) {
+                  navigate('/checkout?mode=buy-now');
+                }
+              }}
+            >
+              Buy Now
+            </Button>
+          </div>
+        )}
       </div>
     </article>
   );

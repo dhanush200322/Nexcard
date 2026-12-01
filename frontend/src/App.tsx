@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { MarketplaceProvider } from './context/MarketplaceContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { CatalogPage } from './pages/CatalogPage';
 import { HomePage } from './pages/HomePage';
 import './App.css';
@@ -32,6 +33,12 @@ const ForgotPasswordPage = lazy(() =>
 const ResetPasswordPage = lazy(() =>
   import('./pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage }))
 );
+const SignInPage = lazy(() =>
+  import('./pages/AuthPages').then((m) => ({ default: m.SignInPage }))
+);
+const SignUpPage = lazy(() =>
+  import('./pages/AuthPages').then((m) => ({ default: m.SignUpPage }))
+);
 
 function RouteLoadingFallback() {
   return (
@@ -56,8 +63,9 @@ function RouteLoadingFallback() {
 
 export function App() {
   return (
-    <MarketplaceProvider>
-      <BrowserRouter>
+    <ThemeProvider>
+      <MarketplaceProvider>
+        <BrowserRouter>
         <Suspense fallback={<RouteLoadingFallback />}>
           <Routes>
             <Route path="/" element={<HomePage />} />
@@ -69,6 +77,8 @@ export function App() {
             <Route path="/wishlist" element={<WishlistPage />} />
             <Route path="/seller" element={<SellerWorkspacePage />} />
             <Route path="/admin" element={<AdminWorkspacePage />} />
+            <Route path="/login" element={<SignInPage />} />
+            <Route path="/register" element={<SignUpPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="*" element={<HomePage />} />
@@ -76,6 +86,7 @@ export function App() {
         </Suspense>
       </BrowserRouter>
     </MarketplaceProvider>
+    </ThemeProvider>
   );
 }
 

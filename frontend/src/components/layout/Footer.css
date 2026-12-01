@@ -32,7 +32,7 @@
   height: 32px;
   border-radius: var(--nc-radius-sm);
   background-color: var(--nc-brand-primary);
-  color: var(--nc-surface);
+  color: var(--nc-on-primary, #ffffff);
   display: inline-flex;
   align-items: center;
   justify-content: center;

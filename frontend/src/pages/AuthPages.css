@@ -1,0 +1,135 @@
+.nc-auth-page {
+  min-height: 100vh;
+  background-color: var(--nc-page-bg);
+  display: flex;
+  flex-direction: column;
+}
+
+.nc-auth-page-topbar {
+  padding: var(--nc-space-4) var(--nc-space-6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--nc-border);
+  background-color: var(--nc-surface);
+}
+
+.nc-auth-page-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  max-width: 1180px;
+  width: 100%;
+  margin: 0 auto;
+  padding: var(--nc-space-8) var(--nc-space-6);
+  gap: var(--nc-space-8);
+  align-items: center;
+}
+
+.nc-auth-brand-panel {
+  background-color: var(--nc-brand-panel-bg, var(--nc-brand-primary));
+  color: var(--nc-brand-panel-text, #ffffff);
+  border-radius: var(--nc-radius-lg, 16px);
+  padding: var(--nc-space-8);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--nc-space-6);
+  min-height: 480px;
+}
+
+.nc-auth-brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background-color: rgba(233, 239, 236, 0.14);
+  color: var(--nc-brand-panel-sub, #e9efec);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.nc-auth-brand-heading {
+  margin: 0;
+  font-size: clamp(26px, 3vw, 34px);
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--nc-brand-panel-text, #ffffff);
+}
+
+.nc-auth-brand-copy {
+  margin: var(--nc-space-3) 0 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--nc-brand-panel-sub, #e9efec);
+}
+
+.nc-auth-trust-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nc-space-3);
+}
+
+.nc-auth-trust-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--nc-space-3);
+  padding: var(--nc-space-3);
+  border-radius: var(--nc-radius-md);
+  background-color: rgba(255, 255, 255, 0.08);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--nc-brand-panel-sub, #e9efec);
+}
+
+.nc-auth-trust-item strong {
+  display: block;
+  color: var(--nc-brand-panel-text, #ffffff);
+  margin-bottom: 2px;
+}
+
+.nc-auth-card-panel {
+  width: 100%;
+  max-width: 460px;
+  justify-self: center;
+}
+
+.nc-auth-card-header {
+  margin-bottom: var(--nc-space-4);
+}
+
+.nc-auth-card-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--nc-text-primary);
+}
+
+.nc-auth-card-subtitle {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--nc-text-secondary);
+}
+
+@media (max-width: 900px) {
+  .nc-auth-page-grid {
+    grid-template-columns: 1fr;
+    padding: var(--nc-space-5) var(--nc-space-4);
+    gap: var(--nc-space-5);
+  }
+
+  .nc-auth-brand-panel {
+    min-height: auto;
+    padding: var(--nc-space-5);
+  }
+
+  .nc-auth-trust-list {
+    display: none;
+  }
+}

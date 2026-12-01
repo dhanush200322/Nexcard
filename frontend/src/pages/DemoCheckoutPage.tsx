@@ -1,8 +1,9 @@
 import { CheckCircle2, LockKeyhole, ShieldAlert } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { StorefrontShell } from '../components/layout/StorefrontShell';
 import { EmptyState } from '../components/states/SystemStates';
+import { OrderSummaryPanel } from '../components/storefront/OrderSummaryPanel';
 import { Badge, Button, Card, FallbackImage, Input, Select } from '../components/ui';
 import { useMarketplace } from '../context/useMarketplace';
 import { formatMoney } from '../data/mockStorefront';
@@ -33,10 +34,13 @@ const COUNTRY_OPTIONS = [
 
 export function DemoCheckoutPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const isBuyNowMode = searchParams.get('mode') === 'buy-now';
   const {
     cartItems,
     cartCount,
     cartSubtotalUsd,
+    buyNowItem,
     currency,
     session,
     authToken,
@@ -44,6 +48,24 @@ export function DemoCheckoutPage() {
     placeDemoOrderRemote,
     pushToast,
   } = useMarketplace();
+
+  const checkoutItems = isBuyNowMode ? (buyNowItem ? [buyNowItem] : []) : cartItems;
+  const checkoutCount = isBuyNowMode
+    ? buyNowItem?.quantity ?? 0
+    : cartCount;
+  const checkoutSubtotalUsd = isBuyNowMode
+    ? buyNowItem
+      ? buyNowItem.unitPriceUsd * buyNowItem.quantity
+      : 0
+    : cartSubtotalUsd;
+  const directItemPayload =
+    isBuyNowMode && buyNowItem
+      ? {
+          productId: buyNowItem.productId,
+          quantity: buyNowItem.quantity,
+          ...(buyNowItem.variant ? { variant: buyNowItem.variant } : {}),
+        }
+      : undefined;
 
   const [step, setStep] = useState<CheckoutStep>('details');
   const [submitting, setSubmitting] = useState(false);
@@ -109,7 +131,7 @@ export function DemoCheckoutPage() {
   }
 
   function handlePlaceDemoOrder() {
-    if (submitting || cartItems.length === 0) return;
+    if (submitting || checkoutItems.length === 0) return;
     setSubmitting(true);
 
     if (authToken) {
@@ -123,7 +145,8 @@ export function DemoCheckoutPage() {
           postalCode: form.postalCode.trim(),
           country: form.country.trim(),
         },
-        attemptKey
+        attemptKey,
+        directItemPayload
       )
         .then((order) => {
           setSubmitting(false);
@@ -145,12 +168,15 @@ export function DemoCheckoutPage() {
     }
 
     window.setTimeout(() => {
-      const order = placeDemoOrder({
-        fullName: form.fullName.trim(),
-        street: form.street.trim(),
-        city: form.city.trim(),
-        country: form.country.trim(),
-      });
+      const order = placeDemoOrder(
+        {
+          fullName: form.fullName.trim(),
+          street: form.street.trim(),
+          city: form.city.trim(),
+          country: form.country.trim(),
+        },
+        directItemPayload
+      );
       setSubmitting(false);
       if (order) {
         setConfirmedOrder(order);
@@ -159,9 +185,9 @@ export function DemoCheckoutPage() {
     }, 200);
   }
 
-  const activeItems = step === 'confirmation' && confirmedOrder ? confirmedOrder.items : cartItems;
+  const activeItems = step === 'confirmation' && confirmedOrder ? confirmedOrder.items : checkoutItems;
   const activeTotalUsd =
-    step === 'confirmation' && confirmedOrder ? confirmedOrder.totalUsd : cartSubtotalUsd;
+    step === 'confirmation' && confirmedOrder ? confirmedOrder.totalUsd : checkoutSubtotalUsd;
 
   return (
     <StorefrontShell
@@ -209,10 +235,14 @@ export function DemoCheckoutPage() {
         </ol>
       </header>
 
-      {step !== 'confirmation' && cartItems.length === 0 ? (
+      {step !== 'confirmation' && checkoutItems.length === 0 ? (
         <EmptyState
-          title="Your Demo Cart is empty"
-          description="Add curated items before starting Demo Checkout."
+          title={isBuyNowMode ? 'No Buy Now item selected' : 'Your Demo Cart is empty'}
+          description={
+            isBuyNowMode
+              ? 'Select a product and click Buy Now to start direct demo checkout.'
+              : 'Add curated items before starting Demo Checkout.'
+          }
           actionLabel="Continue Shopping"
           onReset={() => navigate('/catalog')}
         />
@@ -323,7 +353,7 @@ export function DemoCheckoutPage() {
                 </div>
 
                 <ul className="nc-review-items">
-                  {cartItems.map((item) => (
+                  {checkoutItems.map((item) => (
                     <li
                       key={`${item.productId}-${item.variant ?? 'default'}`}
                       className="nc-review-item-row"
@@ -425,41 +455,19 @@ export function DemoCheckoutPage() {
           </div>
 
           <aside className="nc-cart-summary-col" aria-label="Checkout summary">
-            <Card padding="md" className="nc-cart-summary-card">
-              <div className="nc-summary-head">
-                <h2 className="nc-summary-title">Order Summary</h2>
-                <Badge variant="info">DEMO / UNPAID</Badge>
-              </div>
-
-              <dl className="nc-summary-rows">
-                <div className="nc-summary-row">
-                  <dt>
-                    Items (
-                    {step === 'confirmation' && confirmedOrder
-                      ? confirmedOrder.items.reduce((s, i) => s + i.quantity, 0)
-                      : cartCount}
-                    )
-                  </dt>
-                  <dd>{formatMoney(activeTotalUsd, currency)}</dd>
-                </div>
-                <div className="nc-summary-row">
-                  <dt>Demo Shipping</dt>
-                  <dd>Free</dd>
-                </div>
-                <div className="nc-summary-row is-total">
-                  <dt>Total ({currency})</dt>
-                  <dd>{formatMoney(activeTotalUsd, currency)}</dd>
-                </div>
-              </dl>
-
-              <p className="nc-summary-footnote">
-                <LockKeyhole size={13} aria-hidden="true" />
-                <span>
-                  {activeItems.length} line item{activeItems.length === 1 ? '' : 's'} &bull; Live
-                  payments disabled
-                </span>
-              </p>
-            </Card>
+            <OrderSummaryPanel
+              items={activeItems}
+              totalCount={
+                step === 'confirmation' && confirmedOrder
+                  ? confirmedOrder.items.reduce((s, i) => s + i.quantity, 0)
+                  : checkoutCount
+              }
+              subtotalUsd={activeTotalUsd}
+              shippingUsd={0}
+              totalUsd={activeTotalUsd}
+              currency={currency}
+              isBuyNowMode={isBuyNowMode}
+            />
           </aside>
         </div>
       )}

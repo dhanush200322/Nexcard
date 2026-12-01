@@ -51,6 +51,7 @@ export async function createDemoOrder(
       shippingAddress,
       currency = 'USD',
       idempotencyKey: bodyKey,
+      directItem,
     } = req.body as {
       shippingAddress: {
         fullName: string;
@@ -62,6 +63,11 @@ export async function createDemoOrder(
       };
       currency?: CurrencyCode;
       idempotencyKey?: string;
+      directItem?: {
+        productId: string;
+        quantity: number;
+        variant?: string;
+      };
     };
 
     const headerKey = req.get('Idempotency-Key')?.trim();
@@ -79,35 +85,24 @@ export async function createDemoOrder(
       }
     }
 
-    const cart = await Cart.findOne({ userId });
-    if (!cart || cart.items.length === 0) {
-      throw new AppError(
-        400,
-        'Cannot place a demo order with an empty cart',
-        'EMPTY_CART'
-      );
-    }
-
-    const productIds = cart.items.map((item) => item.productId);
-    const liveProducts = await Product.find({
-      _id: { $in: productIds },
-      status: 'active',
-    }).lean();
-    const productMap = new Map(liveProducts.map((p) => [String(p._id), p]));
-
+    let cart: InstanceType<typeof Cart> | null = null;
     const orderItems = [];
     let subtotalUsd = 0;
 
-    for (const cartItem of cart.items) {
-      const live = productMap.get(String(cartItem.productId));
+    if (directItem) {
+      const rawId = directItem.productId.trim();
+      const productQuery = mongoose.isValidObjectId(rawId)
+        ? { _id: rawId, status: 'active' }
+        : { slug: rawId.toLowerCase(), status: 'active' };
+      const live = await Product.findOne(productQuery).lean();
       if (!live) {
         throw new AppError(
           400,
-          `Product "${cartItem.title}" is no longer available`,
+          'Selected product is no longer available',
           'PRODUCT_UNAVAILABLE'
         );
       }
-      if (live.stock < cartItem.quantity) {
+      if (live.stock < directItem.quantity) {
         throw new AppError(
           400,
           `Insufficient stock for "${live.title}" (available: ${live.stock})`,
@@ -115,7 +110,7 @@ export async function createDemoOrder(
         );
       }
 
-      subtotalUsd += live.priceUsd * cartItem.quantity;
+      subtotalUsd = live.priceUsd * directItem.quantity;
       orderItems.push({
         productId: live._id as mongoose.Types.ObjectId,
         sellerId: live.sellerId,
@@ -123,11 +118,59 @@ export async function createDemoOrder(
         title: live.title,
         sellerName: live.sellerName,
         unitPriceUsd: live.priceUsd,
-        quantity: cartItem.quantity,
+        quantity: directItem.quantity,
         lineStatus: 'Placed' as const,
-        variant: cartItem.variant,
+        variant: directItem.variant?.trim() || undefined,
         imageUrl: live.imageUrl,
       });
+    } else {
+      cart = await Cart.findOne({ userId });
+      if (!cart || cart.items.length === 0) {
+        throw new AppError(
+          400,
+          'Cannot place a demo order with an empty cart',
+          'EMPTY_CART'
+        );
+      }
+
+      const productIds = cart.items.map((item) => item.productId);
+      const liveProducts = await Product.find({
+        _id: { $in: productIds },
+        status: 'active',
+      }).lean();
+      const productMap = new Map(liveProducts.map((p) => [String(p._id), p]));
+
+      for (const cartItem of cart.items) {
+        const live = productMap.get(String(cartItem.productId));
+        if (!live) {
+          throw new AppError(
+            400,
+            `Product "${cartItem.title}" is no longer available`,
+            'PRODUCT_UNAVAILABLE'
+          );
+        }
+        if (live.stock < cartItem.quantity) {
+          throw new AppError(
+            400,
+            `Insufficient stock for "${live.title}" (available: ${live.stock})`,
+            'INSUFFICIENT_STOCK'
+          );
+        }
+
+        subtotalUsd += live.priceUsd * cartItem.quantity;
+        orderItems.push({
+          productId: live._id as mongoose.Types.ObjectId,
+          sellerId: live.sellerId,
+          slug: live.slug,
+          title: live.title,
+          sellerName: live.sellerName,
+          unitPriceUsd: live.priceUsd,
+          quantity: cartItem.quantity,
+          lineStatus: 'Placed' as const,
+          variant: cartItem.variant,
+          imageUrl: live.imageUrl,
+        });
+      }
     }
 
     subtotalUsd = Number(subtotalUsd.toFixed(2));
@@ -177,8 +220,10 @@ export async function createDemoOrder(
       throw createErr;
     }
 
-    cart.items = [];
-    await cart.save();
+    if (cart) {
+      cart.items = [];
+      await cart.save();
+    }
 
     res.status(201).json({
       success: true,

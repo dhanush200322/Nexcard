@@ -39,6 +39,7 @@ export function ProductDetailPage() {
     currency,
     cartCount,
     addToCart,
+    startBuyNow,
     isProductSaved,
     isWishlistPending,
     toggleWishlist,
@@ -191,6 +192,14 @@ export function ProductDetailPage() {
   const sellerProfile = VERIFIED_SELLERS.find(
     (s) => s.name === product.sellerName || s.name.startsWith(product.sellerName)
   );
+
+  function handleBuyNow() {
+    if (!product || outOfStock) return;
+    const ok = startBuyNow?.(product, quantity, selectedVariant) ?? false;
+    if (ok) {
+      navigate('/checkout?mode=buy-now');
+    }
+  }
 
   function handleAddMainToCart() {
     if (!product || outOfStock) return;
@@ -370,7 +379,7 @@ export function ProductDetailPage() {
             </div>
 
             <Button
-              variant="primary"
+              variant="secondary"
               size="lg"
               fullWidth
               loading={addingMain}
@@ -384,6 +393,19 @@ export function ProductDetailPage() {
                   : `Add to Cart — ${formatMoney(product.priceUsd * quantity, currency)}`}
             </Button>
           </div>
+
+          <Button
+            type="button"
+            variant="primary"
+            size="lg"
+            fullWidth
+            disabled={outOfStock || addingMain}
+            onClick={handleBuyNow}
+          >
+            {outOfStock
+              ? 'Unavailable for Buy Now'
+              : `Buy Now — ${formatMoney(product.priceUsd * quantity, currency)}`}
+          </Button>
 
           <Button
             type="button"

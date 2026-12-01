@@ -23,7 +23,8 @@
     "test:cart-merge": "tsx src/scripts/testCartMergeTask12.ts",
     "test:categories": "tsx src/scripts/testCategoryHierarchyTask15.ts",
     "test:privacy": "tsx src/scripts/testPrivacyLifecycleTask17.ts",
-    "test:prod": "tsx src/scripts/testProductionReadinessTask18.ts"
+    "test:prod": "tsx src/scripts/testProductionReadinessTask18.ts",
+    "test:buy-now": "tsx src/scripts/testBuyNowDirectCheckout.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

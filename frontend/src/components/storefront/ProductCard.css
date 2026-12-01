@@ -33,7 +33,7 @@
   height: 34px;
   border-radius: 999px;
   border: 1px solid var(--nc-border);
-  background-color: rgba(255, 255, 255, 0.94);
+  background-color: var(--nc-surface-translucent, rgba(255, 255, 255, 0.94));
   color: var(--nc-text-secondary);
   display: inline-flex;
   align-items: center;
@@ -94,7 +94,7 @@
   gap: var(--nc-space-2);
   padding: 7px 10px;
   border-radius: var(--nc-radius-sm);
-  background-color: rgba(255, 255, 255, 0.94);
+  background-color: var(--nc-surface-translucent, rgba(255, 255, 255, 0.94));
   backdrop-filter: blur(6px);
   border: 1px solid var(--nc-border);
   font-size: 12px;
@@ -193,6 +193,17 @@
   font-size: 17px;
   font-weight: 700;
   color: var(--nc-text-primary);
+}
+
+.nc-product-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--nc-space-2);
+}
+
+.nc-product-actions .nc-ui-btn {
+  width: 100%;
+  padding-inline: 10px;
 }
 
 .nc-spin {

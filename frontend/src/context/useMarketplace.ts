@@ -20,6 +20,12 @@ export interface RemoteShippingAddress {
   country: string;
 }
 
+export interface DirectCheckoutItemInput {
+  productId: string;
+  quantity: number;
+  variant?: string;
+}
+
 export interface MarketplaceContextValue {
   currency: CurrencyCode;
   setCurrency: (currency: CurrencyCode) => void;
@@ -47,14 +53,21 @@ export interface MarketplaceContextValue {
   dismissCartNotice: (productId: string, type: CartReconciliationNotice['type']) => void;
   clearCartNotices: () => void;
   addToCart: (product: ProductItem, quantity?: number, variant?: string) => void;
+  buyNowItem?: CartLineItem | null;
+  startBuyNow?: (product: ProductItem, quantity?: number, variant?: string) => boolean;
+  clearBuyNow?: () => void;
   updateCartQuantity: (productId: string, quantity: number, variant?: string) => void;
   removeFromCart: (productId: string, variant?: string) => void;
   clearCart: () => void;
   orders: DemoOrder[];
-  placeDemoOrder: (shippingAddress: DemoOrder['shippingAddress']) => DemoOrder | null;
+  placeDemoOrder: (
+    shippingAddress: DemoOrder['shippingAddress'],
+    directItem?: DirectCheckoutItemInput
+  ) => DemoOrder | null;
   placeDemoOrderRemote: (
     shippingAddress: RemoteShippingAddress,
-    idempotencyKey?: string
+    idempotencyKey?: string,
+    directItem?: DirectCheckoutItemInput
   ) => Promise<DemoOrder | null>;
   notifications: AppNotification[];
   unreadNotificationCount: number;
