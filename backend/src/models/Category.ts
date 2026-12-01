@@ -1,4 +1,4 @@
-import mongoose, { Schema, type Document } from 'mongoose';
+import mongoose, { Schema, type Document, type Types } from 'mongoose';
 
 export type CategoryIconKey = 'tech' | 'home' | 'audio' | 'desk';
 
@@ -6,6 +6,7 @@ export interface ICategory extends Document {
   slug: string;
   name: string;
   subtitle?: string;
+  parentId?: Types.ObjectId | null;
   itemCount: number;
   verified: boolean;
   icon: CategoryIconKey;
@@ -32,6 +33,12 @@ const categorySchema = new Schema<ICategory>(
     subtitle: {
       type: String,
       trim: true,
+    },
+    parentId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Category',
+      default: null,
+      index: true,
     },
     itemCount: {
       type: Number,

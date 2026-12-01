@@ -1,4 +1,6 @@
 import { NAV_CATEGORIES } from '../../data/mockStorefront';
+import type { CategoryItem } from '../../types/storefront';
+import { flattenCategoryTree } from '../../utils/categoryHierarchy';
 import { Button, Input, Select } from '../ui';
 import './FilterSidebar.css';
 
@@ -12,6 +14,7 @@ export interface CatalogFilterValues {
 
 interface FilterSidebarProps {
   filters: CatalogFilterValues;
+  categories?: CategoryItem[];
   sellers: string[];
   onChange: (patch: Partial<CatalogFilterValues>) => void;
   onClearAll: () => void;
@@ -26,11 +29,28 @@ const PRICE_PRESETS: Array<{ label: string; min: string; max: string }> = [
 
 export function FilterSidebar({
   filters,
+  categories = [],
   sellers,
   onChange,
   onClearAll,
   hasActiveFilters,
 }: FilterSidebarProps) {
+  const categoryOptions =
+    categories.length > 0
+      ? [
+          { slug: 'all', label: 'All Categories', depth: 0 },
+          ...flattenCategoryTree(categories).map(({ category, depth }) => ({
+            slug: category.slug,
+            label: category.name,
+            depth,
+          })),
+        ]
+      : NAV_CATEGORIES.slice(0, 5).map((cat) => ({
+          slug: cat.slug,
+          label: cat.label,
+          depth: 0,
+        }));
+
   return (
     <div className="nc-filter-sidebar">
       <div className="nc-filter-header">
@@ -49,17 +69,24 @@ export function FilterSidebar({
       <div className="nc-filter-group">
         <h3 className="nc-filter-group-title">Category</h3>
         <ul className="nc-filter-radio-list">
-          {NAV_CATEGORIES.slice(0, 5).map((cat) => {
+          {categoryOptions.map((cat) => {
             const active = filters.category === cat.slug;
             return (
               <li key={cat.slug}>
                 <button
                   type="button"
-                  className={`nc-filter-option ${active ? 'is-active' : ''}`}
+                  className={`nc-filter-option ${cat.depth > 0 ? 'nc-filter-option-child' : ''} ${
+                    active ? 'is-active' : ''
+                  }`}
+                  style={
+                    cat.depth > 0
+                      ? { paddingLeft: `${10 + Math.min(cat.depth, 3) * 14}px` }
+                      : undefined
+                  }
                   aria-pressed={active}
                   onClick={() => onChange({ category: cat.slug })}
                 >
-                  {cat.label}
+                  {cat.depth > 0 ? `↳ ${cat.label}` : cat.label}
                 </button>
               </li>
             );

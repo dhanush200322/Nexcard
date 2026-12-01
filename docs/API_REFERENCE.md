@@ -92,8 +92,8 @@ Rate-limited endpoints return `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-R
 
 | Method | Path | Access | Query / Params | Description |
 |---|---|---|---|---|
-| `GET` | `/api/v1/categories` | Public | `?verified=true\|false` | Lists active categories sorted by name. |
-| `GET` | `/api/v1/products` | Public | `?q=&category=&seller=&minPrice=&maxPrice=&stock=all\|in_stock\|low_stock\|out_of_stock&featured=true\|false&sort=featured\|price_asc\|price_desc\|rating_desc\|newest&page=1&limit=6` (`limit` 1..50) | Server-filtered, sorted, paginated listing of `status: "active"` products. Rejects `minPrice > maxPrice` with `400 INVALID_PRICE_RANGE`. |
+| `GET` | `/api/v1/categories` | Public | `?verified=true\|false` | Lists active categories sorted by name, including `parentId` (`string \| null`) for parent-child hierarchy. |
+| `GET` | `/api/v1/products` | Public | `?q=&category=&seller=&minPrice=&maxPrice=&stock=all\|in_stock\|low_stock\|out_of_stock&featured=true\|false&sort=featured\|price_asc\|price_desc\|rating_desc\|newest&page=1&limit=6` (`limit` 1..50) | Server-filtered, sorted, paginated listing of `status: "active"` products. Filtering by a parent `category` slug includes active descendant categories without duplicate products. Rejects `minPrice > maxPrice` with `400 INVALID_PRICE_RANGE`. |
 | `GET` | `/api/v1/products/:id` | Public | `:id` (ObjectId or slug) | Returns active product detail (`404 PRODUCT_NOT_FOUND` if missing/inactive, `400 INVALID_ID` if malformed). |
 
 ---
@@ -185,6 +185,10 @@ All `/admin` endpoints require `requireAuth` + `requireRole("admin")`.
 | `GET` | `/api/v1/admin/orders/:id` | `:id` | Read-only demo order detail with customer and line-item `lineStatus`. |
 | `GET` | `/api/v1/admin/reviews` | `?page=1&limit=10&status=all\|published\|hidden&rating=1..5` | Paginated review moderation list (omits `userId` and customer email PII). |
 | `PATCH` | `/api/v1/admin/reviews/:id/status` | `{ status: "published" \| "hidden", reason? }` | Moderates review visibility idempotently, recalculates `Product.rating` and `Product.reviewCount`, and records `ADMIN_REVIEW_MODERATED` audit log on status change. |
+| `GET` | `/api/v1/admin/categories` | — | Lists all categories (active and inactive) with `parentId`, `parentName`, `childCount`, and `productCount`. |
+| `POST` | `/api/v1/admin/categories` | `{ name, slug?, subtitle?, parentId?, icon?, imageUrl?, verified?, isActive? }` | Creates a root or child category, validates active parent existence, and records `CATEGORY_CREATED` audit log. |
+| `PATCH` | `/api/v1/admin/categories/:id` | `{ name?, slug?, subtitle?, parentId?, icon?, imageUrl?, verified?, isActive? }` | Updates category metadata/parent while preventing self-parenting and circular hierarchies; syncs product `categorySlug` on slug change. |
+| `DELETE` | `/api/v1/admin/categories/:id` | `:id` | Deletes a leaf category; blocks with `409 CATEGORY_HAS_CHILDREN` or `409 CATEGORY_HAS_PRODUCTS` if referenced. |
 | `GET` | `/api/v1/admin/audit-logs` | `?page=1&limit=20` | Paginated admin/security audit trail. |
 
 ---

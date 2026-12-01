@@ -26,6 +26,7 @@ import {
 import { isLiveCatalogEnabled } from '../services/apiContract';
 import { fetchCategories, fetchProducts } from '../services/catalogApi';
 import type { CategoryItem, ProductItem, StorefrontViewState } from '../types/storefront';
+import { buildCategoryTree, resolveCategoryFilterSlugs } from '../utils/categoryHierarchy';
 
 const CATEGORY_DISPLAY_ORDER = [
   'electronics-tech',
@@ -94,12 +95,21 @@ export function HomePage() {
     [catalogProducts]
   );
 
+  const rootCategories = useMemo(
+    () => buildCategoryTree(categories).map((node) => node.category),
+    [categories]
+  );
+
   const filteredCatalog = useMemo(() => {
     if (!isFiltered) return featuredProducts;
     const q = searchQuery.trim().toLowerCase();
+    const allowedSlugs =
+      activeCategory !== 'all'
+        ? resolveCategoryFilterSlugs(categories, activeCategory)
+        : null;
     return catalogProducts.filter((product) => {
       const matchesCategory =
-        activeCategory === 'all' || product.categorySlug === activeCategory;
+        !allowedSlugs || allowedSlugs.has(product.categorySlug.toLowerCase());
       const matchesSearch =
         !q ||
         product.title.toLowerCase().includes(q) ||
@@ -107,7 +117,7 @@ export function HomePage() {
         product.visualTag.toLowerCase().includes(q);
       return matchesCategory && matchesSearch;
     });
-  }, [activeCategory, catalogProducts, featuredProducts, isFiltered, searchQuery]);
+  }, [activeCategory, catalogProducts, categories, featuredProducts, isFiltered, searchQuery]);
 
   function handleResetFilters() {
     setActiveCategory('all');
@@ -172,7 +182,7 @@ export function HomePage() {
 
       <RevealSection>
         <CategoryGrid
-          categories={categories}
+          categories={rootCategories}
           onSelectCategory={(slug) => navigate(`/catalog?category=${slug}`)}
           onViewAll={() => navigate('/catalog')}
         />

@@ -15,6 +15,12 @@ import {
   reviewSellerApplication,
   updateAdminUserStatus,
 } from '../controllers/adminController.js';
+import {
+  createAdminCategory,
+  deleteAdminCategory,
+  listAdminCategories,
+  updateAdminCategory,
+} from '../controllers/categoryController.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { validateRequest } from '../middleware/validate.js';
 
@@ -101,6 +107,44 @@ const moderateReviewStatusBodySchema = z
   })
   .strict();
 
+const createAdminCategoryBodySchema = z
+  .object({
+    name: z.string().trim().min(2).max(80),
+    slug: z
+      .string()
+      .trim()
+      .min(2)
+      .max(60)
+      .regex(/^[a-z0-9-]+$/i, 'Slug may only contain letters, numbers, and hyphens')
+      .optional(),
+    subtitle: z.string().trim().max(160).optional(),
+    parentId: z.string().trim().min(1).max(64).nullable().optional(),
+    icon: z.enum(['tech', 'home', 'audio', 'desk']).optional(),
+    imageUrl: z.string().trim().max(400).optional(),
+    verified: z.boolean().optional(),
+    isActive: z.boolean().optional(),
+  })
+  .strict();
+
+const updateAdminCategoryBodySchema = z
+  .object({
+    name: z.string().trim().min(2).max(80).optional(),
+    slug: z
+      .string()
+      .trim()
+      .min(2)
+      .max(60)
+      .regex(/^[a-z0-9-]+$/i, 'Slug may only contain letters, numbers, and hyphens')
+      .optional(),
+    subtitle: z.string().trim().max(160).nullable().optional(),
+    parentId: z.string().trim().min(1).max(64).nullable().optional(),
+    icon: z.enum(['tech', 'home', 'audio', 'desk']).optional(),
+    imageUrl: z.string().trim().max(400).nullable().optional(),
+    verified: z.boolean().optional(),
+    isActive: z.boolean().optional(),
+  })
+  .strict();
+
 adminRouter.use('/admin', requireAuth, requireRole('admin'));
 
 adminRouter.get('/admin/overview', getAdminOverview);
@@ -163,4 +207,20 @@ adminRouter.patch(
   '/admin/reviews/:id/status',
   validateRequest({ params: idParamSchema, body: moderateReviewStatusBodySchema }),
   moderateReviewStatus
+);
+adminRouter.get('/admin/categories', listAdminCategories);
+adminRouter.post(
+  '/admin/categories',
+  validateRequest({ body: createAdminCategoryBodySchema }),
+  createAdminCategory
+);
+adminRouter.patch(
+  '/admin/categories/:id',
+  validateRequest({ params: idParamSchema, body: updateAdminCategoryBodySchema }),
+  updateAdminCategory
+);
+adminRouter.delete(
+  '/admin/categories/:id',
+  validateRequest({ params: idParamSchema }),
+  deleteAdminCategory
 );

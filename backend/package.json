@@ -18,7 +18,8 @@
     "test:admin": "tsx src/scripts/testAdminTask7.ts",
     "test:security": "tsx src/scripts/testPasswordResetTask8.ts",
     "test:admin-reviews": "tsx src/scripts/testAdminReviewsTask11.ts",
-    "test:cart-merge": "tsx src/scripts/testCartMergeTask12.ts"
+    "test:cart-merge": "tsx src/scripts/testCartMergeTask12.ts",
+    "test:categories": "tsx src/scripts/testCategoryHierarchyTask15.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

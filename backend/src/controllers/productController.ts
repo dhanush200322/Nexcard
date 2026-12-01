@@ -3,6 +3,7 @@ import mongoose, { type SortOrder } from 'mongoose';
 import { getDatabaseHealth } from '../config/db.js';
 import { Product } from '../models/Product.js';
 import { AppError } from '../utils/AppError.js';
+import { resolveDescendantCategorySlugs } from './categoryController.js';
 
 const SLUG_OR_ID_PATTERN = /^[a-zA-Z0-9-]+$/;
 
@@ -55,7 +56,9 @@ export async function listProducts(
     const filter: Record<string, unknown> = { status: 'active' };
 
     if (category && category !== 'all') {
-      filter.categorySlug = category.toLowerCase();
+      const categorySlugs = await resolveDescendantCategorySlugs(category);
+      filter.categorySlug =
+        categorySlugs.length === 1 ? categorySlugs[0] : { $in: categorySlugs };
     }
 
     if (seller && seller !== 'all') {

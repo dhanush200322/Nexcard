@@ -18,8 +18,9 @@ import { useMarketplace } from '../context/useMarketplace';
 import { CATALOG_PRODUCTS } from '../data/mockCatalog';
 import { NAV_CATEGORIES, formatMoney } from '../data/mockStorefront';
 import { isLiveCatalogEnabled } from '../services/apiContract';
-import { fetchProducts, type PaginationMeta } from '../services/catalogApi';
-import type { ProductItem, StorefrontViewState } from '../types/storefront';
+import { fetchCategories, fetchProducts, type PaginationMeta } from '../services/catalogApi';
+import type { CategoryItem, ProductItem, StorefrontViewState } from '../types/storefront';
+import { resolveCategoryFilterSlugs } from '../utils/categoryHierarchy';
 import './CatalogPage.css';
 
 type SortOption = 'featured' | 'price_asc' | 'price_desc' | 'rating_desc' | 'newest';
@@ -46,6 +47,7 @@ export function CatalogPage() {
     hasPrevPage: false,
   });
   const [apiSellers, setApiSellers] = useState<string[]>([]);
+  const [apiCategories, setApiCategories] = useState<CategoryItem[]>([]);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -63,13 +65,17 @@ export function CatalogPage() {
   useEffect(() => {
     if (!liveApi) return;
     const controller = new AbortController();
-    fetchProducts({ limit: 50 }, controller.signal)
-      .then((res) => {
+    Promise.all([
+      fetchProducts({ limit: 50 }, controller.signal),
+      fetchCategories(controller.signal),
+    ])
+      .then(([res, cats]) => {
         const sellers = Array.from(new Set(res.items.map((p) => p.sellerName))).sort();
         setApiSellers(sellers);
+        setApiCategories(cats);
       })
       .catch(() => {
-        // Seller dropdown falls back to current items' sellers if initial prefetch fails
+        // Seller dropdown and category tree fall back gracefully if initial prefetch fails
       });
     return () => controller.abort();
   }, [liveApi]);
@@ -151,8 +157,16 @@ export function CatalogPage() {
     const min = minPrice !== '' ? Number(minPrice) : null;
     const max = maxPrice !== '' ? Number(maxPrice) : null;
 
+    const allowedCategorySlugs =
+      activeCategory !== 'all'
+        ? resolveCategoryFilterSlugs([], activeCategory)
+        : null;
+
     const filtered = CATALOG_PRODUCTS.filter((product) => {
-      if (activeCategory !== 'all' && product.categorySlug !== activeCategory) {
+      if (
+        allowedCategorySlugs &&
+        !allowedCategorySlugs.has(product.categorySlug.toLowerCase())
+      ) {
         return false;
       }
       if (activeSeller !== 'all' && product.sellerName !== activeSeller) {
@@ -215,8 +229,20 @@ export function CatalogPage() {
     maxPrice !== '' ||
     stockFilter !== 'all';
 
-  const activeCategoryLabel =
-    NAV_CATEGORIES.find((c) => c.slug === activeCategory)?.label ?? 'All Marketplace Goods';
+  const activeCategoryLabel = useMemo(() => {
+    if (activeCategory === 'all') return 'All Marketplace Goods';
+    const matched = apiCategories.find((c) => c.slug === activeCategory);
+    if (matched) {
+      const parent = matched.parentId
+        ? apiCategories.find((c) => c.id === matched.parentId)
+        : null;
+      return parent ? `${parent.name} / ${matched.name}` : matched.name;
+    }
+    return (
+      NAV_CATEGORIES.find((c) => c.slug === activeCategory)?.label ??
+      'All Marketplace Goods'
+    );
+  }, [activeCategory, apiCategories]);
 
   const effectiveState: StorefrontViewState =
     viewState === 'ready' && totalItems === 0 ? 'empty' : viewState;
@@ -249,6 +275,7 @@ export function CatalogPage() {
         maxPrice,
         stock: stockFilter,
       }}
+      categories={apiCategories}
       sellers={uniqueSellers}
       hasActiveFilters={hasActiveFilters}
       onClearAll={handleClearAll}

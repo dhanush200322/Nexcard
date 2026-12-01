@@ -578,3 +578,76 @@ export function moderateAdminReviewStatus(
     }),
   });
 }
+
+export interface AdminCategoryDto {
+  _id: string;
+  id: string;
+  slug: string;
+  name: string;
+  subtitle?: string;
+  parentId: string | null;
+  parentName?: string | null;
+  parentSlug?: string | null;
+  childCount?: number;
+  productCount?: number;
+  itemCount: number;
+  verified: boolean;
+  icon: 'tech' | 'home' | 'audio' | 'desk';
+  imageUrl?: string;
+  isActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AdminCategoryPayload {
+  name: string;
+  slug?: string;
+  subtitle?: string | null;
+  parentId?: string | null;
+  icon?: 'tech' | 'home' | 'audio' | 'desk';
+  imageUrl?: string | null;
+  verified?: boolean;
+  isActive?: boolean;
+}
+
+export async function fetchAdminCategories(token: string): Promise<AdminCategoryDto[]> {
+  const res = await requestAuthEnvelope<AdminCategoryDto[]>(
+    API_ENDPOINTS.admin.categories,
+    token
+  );
+  return res.data ?? [];
+}
+
+export function createAdminCategory(
+  token: string,
+  payload: AdminCategoryPayload
+): Promise<AdminCategoryDto> {
+  return requestAuthJson<AdminCategoryDto>(API_ENDPOINTS.admin.categories, token, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateAdminCategory(
+  token: string,
+  id: string,
+  payload: Partial<AdminCategoryPayload>
+): Promise<AdminCategoryDto> {
+  return requestAuthJson<AdminCategoryDto>(API_ENDPOINTS.admin.categoryById(id), token, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteAdminCategory(
+  token: string,
+  id: string
+): Promise<{ id: string; slug: string }> {
+  return requestAuthJson<{ id: string; slug: string }>(
+    API_ENDPOINTS.admin.categoryById(id),
+    token,
+    {
+      method: 'DELETE',
+    }
+  );
+}

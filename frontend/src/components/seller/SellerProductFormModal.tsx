@@ -1,6 +1,8 @@
 import { useEffect, useId, useState, type ChangeEvent, type FormEvent } from 'react';
 import { ImagePlus, Trash2 } from 'lucide-react';
-import { resolveMediaUrl } from '../../services/apiContract';
+import { isLiveCatalogEnabled, resolveMediaUrl } from '../../services/apiContract';
+import { fetchCategories } from '../../services/catalogApi';
+import { flattenCategoryTree } from '../../utils/categoryHierarchy';
 import {
   ALLOWED_PRODUCT_IMAGE_TYPES,
   MAX_PRODUCT_IMAGE_BYTES,
@@ -79,6 +81,24 @@ export function SellerProductFormModal({
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
+  const [categoryOptions, setCategoryOptions] = useState(CATEGORY_OPTIONS);
+
+  useEffect(() => {
+    if (!open || !isLiveCatalogEnabled()) return;
+    const controller = new AbortController();
+    fetchCategories(controller.signal)
+      .then((cats) => {
+        if (cats.length === 0) return;
+        setCategoryOptions(
+          flattenCategoryTree(cats).map(({ category, depth }) => ({
+            value: category.slug,
+            label: `${depth > 0 ? `${'— '.repeat(depth)}` : ''}${category.name}`,
+          }))
+        );
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -347,7 +367,7 @@ export function SellerProductFormModal({
             label="Category"
             value={categorySlug}
             onChange={(e) => setCategorySlug(e.target.value)}
-            options={CATEGORY_OPTIONS}
+            options={categoryOptions}
           />
           <Input
             label="Price (USD)"

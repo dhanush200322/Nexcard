@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { AdminCategoriesSection } from '../components/admin/AdminCategoriesSection';
 import { StorefrontShell } from '../components/layout/StorefrontShell';
-import { EmptyState, ErrorBanner, LoadingSkeletonGrid } from '../components/states/SystemStates';
+import {
+  EmptyState,
+  ErrorBanner,
+  LoadingSkeletonGrid,
+} from '../components/states/SystemStates';
 import { Badge, Button, Card, Input, Modal, Pagination, Select } from '../components/ui';
 import { useMarketplace } from '../context/useMarketplace';
 import {
@@ -118,6 +123,9 @@ export function AdminWorkspacePage() {
   } | null>(null);
   const [reviewModerationReason, setReviewModerationReason] = useState('');
   const [moderatingReview, setModeratingReview] = useState(false);
+
+  const [categoryNotice, setCategoryNotice] = useState<string | null>(null);
+  const [categoryActionError, setCategoryActionError] = useState<string | null>(null);
 
   const isAdmin = Boolean(authToken && session.role === 'admin');
 
@@ -833,6 +841,52 @@ export function AdminWorkspacePage() {
               </>
             )}
           </Card>
+
+          {categoryNotice && (
+            <div className="nc-admin-form-success" role="status">
+              <span>{categoryNotice}</span>
+              <button
+                type="button"
+                className="nc-section-link"
+                onClick={() => setCategoryNotice(null)}
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+          {categoryActionError && (
+            <div className="nc-admin-form-error" role="alert">
+              <span>{categoryActionError}</span>
+              <button
+                type="button"
+                className="nc-section-link"
+                onClick={() => setCategoryActionError(null)}
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          {authToken && (
+            <AdminCategoriesSection
+              token={authToken}
+              onSuccessNotice={(msg) => {
+                setCategoryActionError(null);
+                setCategoryNotice(msg);
+              }}
+              onErrorNotice={(msg) => {
+                setCategoryNotice(null);
+                setCategoryActionError(msg);
+              }}
+              onAuditChanged={() => {
+                if (authToken) {
+                  void fetchAuditLogs(authToken)
+                    .then((logs) => setAuditLogs(logs))
+                    .catch(() => {});
+                }
+              }}
+            />
+          )}
 
           <Card padding="lg">
             <h2 className="nc-admin-section-title" style={{ marginBottom: '12px' }}>

@@ -42,6 +42,7 @@ function mapCategory(raw: RawRecord): CategoryItem {
     id: String(raw.id ?? raw._id ?? raw.slug ?? ''),
     slug: String(raw.slug ?? ''),
     name: String(raw.name ?? ''),
+    parentId: typeof raw.parentId === 'string' && raw.parentId.trim() ? raw.parentId : null,
     itemCount: Number(raw.itemCount ?? 0),
     verified: Boolean(raw.verified),
     icon: (raw.icon as CategoryItem['icon']) ?? 'tech',

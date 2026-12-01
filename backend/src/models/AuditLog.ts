@@ -1,6 +1,12 @@
 import mongoose, { Schema, type Document, type Types } from 'mongoose';
 
-export type AuditEntityType = 'SellerProfile' | 'Product' | 'Order' | 'User' | 'Review';
+export type AuditEntityType =
+  | 'SellerProfile'
+  | 'Product'
+  | 'Order'
+  | 'User'
+  | 'Review'
+  | 'Category';
 
 export interface IAuditLog extends Document {
   actorId: Types.ObjectId;
@@ -39,7 +45,7 @@ const auditLogSchema = new Schema<IAuditLog>(
     },
     entityType: {
       type: String,
-      enum: ['SellerProfile', 'Product', 'Order', 'User', 'Review'],
+      enum: ['SellerProfile', 'Product', 'Order', 'User', 'Review', 'Category'],
       required: true,
     },
     entityId: {

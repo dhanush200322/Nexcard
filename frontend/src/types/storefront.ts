@@ -10,6 +10,7 @@ export interface CategoryItem {
   id: string;
   slug: string;
   name: string;
+  parentId?: string | null;
   itemCount: number;
   verified: boolean;
   icon: CategoryIconKey;
