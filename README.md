@@ -87,7 +87,13 @@ cd backend
 npm run typecheck
 npm run build
 
-# Feature & Security Integration Suites
+# Run all 12 backend integration & security suites in an isolated test server (recommended)
+npm run test:all
+
+# Or run individual Feature & Security Integration Suites against a running server
+npm run test:prod
+npm run test:privacy
+npm run test:categories
 npm run test:cart-merge
 npm run test:task6
 npm run test:security

@@ -44,6 +44,18 @@ npm run build
 NODE_ENV=production npm start
 ```
 
+### Fresh Staging Database Provisioning (Clean Environment)
+When provisioning a brand-new staging or production MongoDB database (pointing `MONGODB_URI` to the new, empty database):
+```bash
+cd backend
+# 1. Seed the 4 canonical root categories and 12 catalog products
+npm run seed
+
+# 2. Seed the initial administrator account (use a strong staging/prod password, min 8 chars)
+ADMIN_SEED_EMAIL=admin@yourdomain.com ADMIN_SEED_PASSWORD="ReplaceWithStrongPassword123!" npm run seed:admin
+```
+> **Note:** `npm run seed` removes non-canonical products by slug (`slug: { $nin: canonicalSlugs }`), so only run it against a fresh staging/clean database—never against an active production database with live seller products. The 4 seeded categories are root-level; admins can create child subcategories dynamically in `/admin` (`Category Hierarchy`).
+
 ### Frontend
 ```bash
 cd frontend
@@ -53,6 +65,7 @@ npm run typecheck
 npm run build
 # Serve frontend/dist via static CDN/reverse proxy with SPA fallback to index.html
 ```
+> **Dev vs Production Note:** In `development` mode, React 18 `<StrictMode>` double-mounts components and aborts the first `fetch` via `AbortController` (`net::ERR_ABORTED` in DevTools). This does not occur in `vite build` production bundles.
 
 ---
 
@@ -110,3 +123,24 @@ mongorestore --uri="$MONGODB_URI" --archive=nexcart-backup-YYYY-MM-DD.gz --gzip 
 - [ ] `GET /api/v1/ready` and `GET /api/v1/health` wired to platform health checks.
 - [ ] `frontend/dist` built with production `VITE_API_BASE_URL` and verified free of server secrets.
 - [ ] Single-instance deployment confirmed (or Redis adapters + shared media storage provisioned).
+
+---
+
+## 8. Release Handoff Summary & Rollback
+
+### Verified Local Baseline
+- **Backend:** `tsc --noEmit`, `tsc`, and `npm run test:all` (`12/12` integration & security suites passed in isolated `127.0.0.1` test server); `npm audit` reported `0` vulnerabilities.
+- **Frontend:** `eslint .`, `tsc --noEmit`, `vite build`, and `vitest run` (`18/18` files, `64/64` tests passed); `npm audit` reported `0` vulnerabilities.
+- **Staging Readiness:** Ready for **single-instance staging deployment** with a freshly provisioned MongoDB database (`npm run seed` + `npm run seed:admin`).
+
+### External Production Blockers (Public Launch)
+1. **Live Payment Gateway:** Checkout operates in `paymentMode: "DEMO_UNPAID"` until an approved payment provider is integrated.
+2. **SMTP Email Delivery:** Password-reset emails remain disabled (`mode: "unconfigured"`) until an approved SMTP transport is configured.
+3. **Cloud Object Storage:** Seller product media writes to local disk (`backend/uploads/`) and requires cloud storage for multi-instance or ephemeral hosting.
+4. **Multi-Instance Redis Infrastructure:** Horizontal scaling requires Redis-backed `RateLimitStore` and `@socket.io/redis-adapter`.
+5. **Formal Data-Retention Policy:** `orderHistoryRetentionDays` and `auditLogRetentionDays` in `backend/src/config/retention.ts` remain `null` pending legal/business approval.
+
+### Rollback Considerations
+1. Take a MongoDB Atlas snapshot or `mongodump` archive prior to any staging/production release.
+2. To roll back application code, redeploy the previous verified commit/build (`backend/dist` + `frontend/dist`) and verify `/api/v1/ready` returns `200`.
+3. Only restore a pre-release database snapshot if a schema or data migration occurred, and note that restoring `Users` may revert `tokenVersion` or `deletedAt` states (rotate `JWT_SECRET` if all active sessions must be invalidated).

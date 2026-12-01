@@ -75,8 +75,20 @@ export function getUserOrIpKey(req: Request): string {
   return req.user?.id ? `user:${req.user.id}` : `ip:${getClientIpKey(req)}`;
 }
 
+const registeredStores = new Set<RateLimitStore>();
+
+export async function resetRateLimitStoresForTesting(): Promise<void> {
+  if (process.env.NODE_ENV !== 'test') {
+    throw new Error('resetRateLimitStoresForTesting is restricted to NODE_ENV=test');
+  }
+  for (const store of registeredStores) {
+    await store.reset?.();
+  }
+}
+
 export function createRateLimiter(options: RateLimiterOptions) {
   const store = options.store ?? new InMemoryRateLimitStore();
+  registeredStores.add(store);
   const keyPrefix = options.keyPrefix ? `${options.keyPrefix}:` : '';
   const message =
     options.message ?? 'Too many requests. Please try again later.';

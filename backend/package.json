@@ -10,6 +10,8 @@
     "typecheck": "tsc --noEmit",
     "start": "node dist/server.js",
     "seed": "tsx src/scripts/seedCatalog.ts",
+    "seed:admin": "tsx src/scripts/seedAdmin.ts",
+    "test:all": "tsx src/scripts/runAllSuites.ts",
     "test:realtime": "tsx src/scripts/testRealtime.ts",
     "test:seller-media": "tsx src/scripts/testSellerMedia.ts",
     "test:wishlist": "tsx src/scripts/testWishlist.ts",
