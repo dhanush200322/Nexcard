@@ -5,6 +5,7 @@ import { env } from './config/env.js';
 import { getUploadsRootDir } from './controllers/uploadController.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { notFoundHandler } from './middleware/notFound.js';
+import { AppError } from './utils/AppError.js';
 import { adminRouter } from './routes/adminRoutes.js';
 import { authRouter } from './routes/authRoutes.js';
 import { cartRouter } from './routes/cartRoutes.js';
@@ -20,9 +21,13 @@ export function createApp() {
   const app = express();
 
   app.disable('x-powered-by');
+  if (env.TRUST_PROXY > 0) {
+    app.set('trust proxy', env.TRUST_PROXY);
+  }
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     })
   );
 
@@ -37,7 +42,9 @@ export function createApp() {
           callback(null, true);
           return;
         }
-        callback(new Error('Origin not allowed by CORS policy'));
+        callback(
+          new AppError(403, 'Origin not allowed by CORS policy', 'CORS_ORIGIN_DENIED')
+        );
       },
       credentials: true,
     })

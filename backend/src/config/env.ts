@@ -12,6 +12,7 @@ const envSchema = z.object({
       'MONGODB_URI must be a valid MongoDB connection URI'
     ),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   JWT_SECRET: z
     .string()
@@ -27,18 +28,66 @@ const envSchema = z.object({
   SMTP_FROM: z.string().trim().optional(),
 });
 
-const parsed = envSchema.safeParse(process.env);
+export type AppEnv = z.infer<typeof envSchema>;
 
-if (!parsed.success) {
-  const issues = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
-  throw new Error(`Invalid environment configuration: ${issues}`);
+const INSECURE_SECRET_MARKERS = [
+  'change-in-production',
+  'replace-with',
+  'nexcart-dev-jwt-secret',
+];
+
+export function validateEnv(rawEnv: NodeJS.ProcessEnv): AppEnv {
+  const parsed = envSchema.safeParse(rawEnv);
+
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((i) => `${i.path.join('.')}: ${i.message}`)
+      .join('; ');
+    throw new Error(`Invalid environment configuration: ${issues}`);
+  }
+
+  const data = parsed.data;
+
+  if (data.NODE_ENV === 'production') {
+    if (!rawEnv.JWT_SECRET || rawEnv.JWT_SECRET.trim().length < 32) {
+      throw new Error(
+        'JWT_SECRET must be explicitly set and at least 32 characters in production'
+      );
+    }
+
+    const loweredSecret = data.JWT_SECRET.toLowerCase();
+    if (INSECURE_SECRET_MARKERS.some((marker) => loweredSecret.includes(marker))) {
+      throw new Error('JWT_SECRET must not use a development or placeholder value in production');
+    }
+
+    if (!rawEnv.CORS_ORIGIN || rawEnv.CORS_ORIGIN.trim().length === 0) {
+      throw new Error('CORS_ORIGIN must be explicitly set in production');
+    }
+
+    const origins = data.CORS_ORIGIN.split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean);
+
+    if (origins.length === 0 || origins.includes('*')) {
+      throw new Error(
+        'CORS_ORIGIN must specify explicit origin(s) and cannot use wildcard "*" in production'
+      );
+    }
+
+    for (const origin of origins) {
+      let parsedOrigin: URL;
+      try {
+        parsedOrigin = new URL(origin);
+      } catch {
+        throw new Error(`CORS_ORIGIN contains an invalid URL: ${origin}`);
+      }
+      if (parsedOrigin.protocol !== 'https:' && parsedOrigin.protocol !== 'http:') {
+        throw new Error(`CORS_ORIGIN must use http or https protocol: ${origin}`);
+      }
+    }
+  }
+
+  return data;
 }
 
-if (
-  parsed.data.NODE_ENV === 'production' &&
-  parsed.data.JWT_SECRET.includes('change-in-production')
-) {
-  throw new Error('JWT_SECRET must be overridden in production');
-}
-
-export const env = parsed.data;
+export const env = validateEnv(process.env);

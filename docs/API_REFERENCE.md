@@ -71,7 +71,8 @@ Rate-limited endpoints return `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-R
 
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| `GET` | `/api/v1/health` | Public | Returns API status and MongoDB connection health |
+| `GET` | `/api/v1/health` | Public | Liveness check (`200` when DB connected and not shutting down, `503` otherwise; omits internal DB name). |
+| `GET` | `/api/v1/ready` | Public | Readiness probe (`200` when ready to accept traffic, `503` when DB unavailable or shutting down). |
 
 ---
 

@@ -20,6 +20,7 @@ NexCart is a modular MERN e-commerce marketplace featuring a multi-currency stor
 ## Documentation Index
 
 - [API Reference](docs/API_REFERENCE.md) — All implemented REST endpoints, Socket.IO events, auth rules, validation, and error formats
+- [Deployment & Production Readiness Guide](docs/DEPLOYMENT.md) — Production environment setup, health/readiness probes, CORS/HTTPS, MongoDB backup/restore, and scaling limits
 - [Requirement Traceability](docs/TRACEABILITY.md) — Mapping of v1.3 requirements, screens, and journeys to source files and tests
 - [Changelog](CHANGELOG.md) — Summary of completed implementation tasks
 - [Backend Environment Template](backend/.env.example) & [Frontend Environment Template](frontend/.env.example)

@@ -2,7 +2,9 @@ import type { Server } from 'node:http';
 import { createApp } from './app.js';
 import { connectDatabase, disconnectDatabase } from './config/db.js';
 import { env } from './config/env.js';
+import { setServerShuttingDown } from './controllers/healthController.js';
 import { closeSocketServer, initSocketServer } from './realtime/socketServer.js';
+import { redactSensitiveText } from './utils/privacy.js';
 
 let server: Server | null = null;
 let isShuttingDown = false;
@@ -10,6 +12,7 @@ let isShuttingDown = false;
 async function shutdown(signal: string): Promise<void> {
   if (isShuttingDown) return;
   isShuttingDown = true;
+  setServerShuttingDown(true);
   console.log(`[NexCart API] Received ${signal}. Shutting down gracefully...`);
 
   const forceExitTimer = setTimeout(() => {
@@ -57,6 +60,14 @@ async function start(): Promise<void> {
 
   process.on('SIGINT', () => void shutdown('SIGINT'));
   process.on('SIGTERM', () => void shutdown('SIGTERM'));
+  process.on('unhandledRejection', (reason) => {
+    const msg = reason instanceof Error ? reason.message : String(reason);
+    console.error('[NexCart API] Unhandled rejection:', redactSensitiveText(msg));
+  });
+  process.on('uncaughtException', (err) => {
+    console.error('[NexCart API] Uncaught exception:', redactSensitiveText(err.message));
+    void shutdown('uncaughtException');
+  });
 }
 
 void start();
