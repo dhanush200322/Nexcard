@@ -5,7 +5,7 @@ import { StorefrontShell } from '../components/layout/StorefrontShell';
 import { EmptyState, ErrorBanner, LoadingSkeletonGrid } from '../components/states/SystemStates';
 import { Badge, Button, Card, FallbackImage, Modal, Pagination } from '../components/ui';
 import { useMarketplace } from '../context/useMarketplace';
-import { formatMoney } from '../data/mockStorefront';
+import { formatMoney, formatPaymentStatus } from '../data/mockStorefront';
 import {
   fetchServerOrderById,
   fetchServerOrdersPage,
@@ -106,9 +106,9 @@ export function OrdersPage() {
 
       <header className="nc-orders-header nc-catalog-enter">
         <div>
-          <h1 className="nc-catalog-title">Your Demo Orders</h1>
+          <h1 className="nc-catalog-title">Your Orders</h1>
           <p className="nc-catalog-count">
-            Customer order snapshots and tracking timeline (Demo / Unpaid MVP mode).
+            Order history, locked pricing receipts, and fulfillment tracking timeline.
           </p>
         </div>
         <Button variant="secondary" onClick={() => navigate('/catalog')}>
@@ -122,8 +122,8 @@ export function OrdersPage() {
         <ErrorBanner onRetry={() => void loadOrdersPage(page)} />
       ) : displayedOrders.length === 0 ? (
         <EmptyState
-          title="No demo orders yet"
-          description="Place an unpaid demo order from your cart to view your order snapshot and tracking timeline."
+          title="No orders yet"
+          description="Place an order from your shopping cart to view your receipt and fulfillment timeline."
           actionLabel="Browse Catalog"
           onReset={() => navigate('/catalog')}
         />
@@ -144,7 +144,7 @@ export function OrdersPage() {
                       </p>
                     </div>
                     <div className="nc-order-badges">
-                      <Badge variant="info">DEMO / UNPAID</Badge>
+                      <Badge variant="info">{formatPaymentStatus(order.paymentMode)}</Badge>
                       <Badge variant="success" dot>
                         Order: {order.status}
                       </Badge>
@@ -198,7 +198,7 @@ export function OrdersPage() {
                   </ul>
 
                   <div className="nc-order-card-foot">
-                    <span className="nc-order-meta">Immutable purchase-time snapshot</span>
+                    <span className="nc-order-meta">Locked purchase-time pricing</span>
                     <span className="nc-order-total">
                       Total ({currency}): <strong>{formatMoney(order.totalUsd, currency)}</strong>
                     </span>
@@ -263,7 +263,7 @@ export function OrdersPage() {
         ) : detailOrder ? (
           <div className="nc-order-detail-modal">
             <div className="nc-order-badges">
-              <Badge variant="info">{detailOrder.paymentMode}</Badge>
+              <Badge variant="info">{formatPaymentStatus(detailOrder.paymentMode)}</Badge>
               <Badge variant="success" dot>
                 Overall Status: {detailOrder.status}
               </Badge>

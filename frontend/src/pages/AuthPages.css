@@ -133,3 +133,15 @@
     display: none;
   }
 }
+
+@media (max-width: 520px) {
+  .nc-auth-page-topbar {
+    padding: var(--nc-space-3) var(--nc-space-4);
+    flex-wrap: wrap;
+    gap: var(--nc-space-2);
+  }
+
+  .nc-auth-brand-heading {
+    font-size: 24px;
+  }
+}

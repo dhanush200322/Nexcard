@@ -93,7 +93,7 @@ export function ProductCard({
               loading={isAdding}
               onClick={() => onAddToCart(product)}
             >
-              {isAdding ? 'Adding to Demo Cart...' : 'Add to Cart'}
+              {isAdding ? 'Adding to Cart...' : 'Add to Cart'}
             </Button>
             <Button
               variant="primary"

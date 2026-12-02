@@ -20,7 +20,7 @@
 }
 
 .nc-market-tagline {
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
   font-weight: 500;
 }
 

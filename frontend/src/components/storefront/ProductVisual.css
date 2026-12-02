@@ -43,7 +43,7 @@
   padding: 2px var(--nc-space-2);
   font-size: 10px;
   font-weight: 700;
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
 }
 
 .nc-visual-svg {

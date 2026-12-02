@@ -53,7 +53,7 @@
 }
 
 .nc-wishlist-title a:hover {
-  color: var(--nc-brand-primary, #263b35);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
   text-decoration: underline;
 }
 
@@ -67,6 +67,7 @@
 .nc-wishlist-price {
   font-size: 16px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--nc-text-primary, #252b28);
 }
 

@@ -5,6 +5,7 @@ export { Drawer, type DrawerProps } from './Drawer';
 export { FallbackImage, type FallbackImageProps } from './FallbackImage';
 export { Input, type InputProps } from './Input';
 export { Modal, type ModalProps } from './Modal';
+export { NexCartLogo, type NexCartLogoProps } from './NexCartLogo';
 export { Pagination, type PaginationProps } from './Pagination';
 export { RatingSummary, type RatingSummaryProps } from './RatingSummary';
 export { RevealSection } from './RevealSection';

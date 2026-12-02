@@ -261,7 +261,7 @@ export function CatalogPage() {
       addToCart(product, 1);
       setAddingProductId(null);
       setSuccessNotice(
-        `${product.title} (${formatMoney(product.priceUsd, currency)} ${currency}) added to Demo Cart.`
+        `${product.title} (${formatMoney(product.priceUsd, currency)} ${currency}) added to your shopping cart.`
       );
     }, 180);
   }
@@ -307,7 +307,7 @@ export function CatalogPage() {
     >
       {successNotice && (
         <SuccessBanner
-          title="Added to Demo Cart"
+          title="Added to Shopping Cart"
           message={successNotice}
           demoCartCount={cartCount}
           onDismiss={() => setSuccessNotice(null)}
@@ -479,7 +479,7 @@ export function CatalogPage() {
         </div>
       </div>
 
-      {(import.meta.env.DEV || import.meta.env.MODE === 'test') && (
+      {import.meta.env.MODE === 'test' && (
         <aside className="nc-qa-state-bar" aria-label="SCR-02 state preview controls">
           <span className="nc-qa-label">SCR-02 / SCR-11 State Preview:</span>
           {(['ready', 'loading', 'empty', 'error'] as StorefrontViewState[]).map((mode) => (

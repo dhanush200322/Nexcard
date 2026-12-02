@@ -1,7 +1,7 @@
 import { Bell, Heart, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, Button } from '../ui';
+import { Badge, Button, NexCartLogo } from '../ui';
 import './Header.css';
 
 interface HeaderProps {
@@ -63,13 +63,7 @@ export function Header({
       <div className="nc-container nc-header-inner">
         <div className="nc-header-top">
           <Link to="/" className="nc-brand" aria-label="NexCart Home">
-            <span className="nc-logo-mark" aria-hidden="true">
-              N
-            </span>
-            <span className="nc-brand-text">
-              <span className="nc-brand-name">NexCart</span>
-              <span className="nc-brand-sub">Global Marketplace</span>
-            </span>
+            <NexCartLogo size="md" subtitle="Global Marketplace" />
           </Link>
 
           <form
@@ -142,12 +136,12 @@ export function Header({
             <Button
               variant="soft"
               size="sm"
-              aria-label={`Demo Cart with ${demoCartCount} items`}
+              aria-label={`Shopping Cart with ${demoCartCount} items`}
               disabled={disabled}
               onClick={onOpenCartDrawer}
             >
               <ShoppingBag size={15} aria-hidden="true" />
-              <span>Demo Cart ({demoCartCount})</span>
+              <span>Shopping Cart ({demoCartCount})</span>
             </Button>
             <button
               type="button"
@@ -217,7 +211,7 @@ export function Header({
             >
               Notifications ({unreadNotifications})
             </Button>
-            <Badge variant="info">Demo Mode</Badge>
+            <Badge variant="info">No Online Charge</Badge>
           </div>
         )}
       </div>

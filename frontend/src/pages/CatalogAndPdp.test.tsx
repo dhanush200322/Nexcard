@@ -85,7 +85,7 @@ describe('SCR-02 Catalog Listing, SCR-03 Product Detail & Orders Navigation', ()
       vi.advanceTimersByTime(200);
     });
 
-    expect(screen.getByText('Demo Cart (4)')).toBeInTheDocument();
+    expect(screen.getByText('Shopping Cart (4)')).toBeInTheDocument();
     expect(screen.getByText(/2 × studio wireless headphones \(charcoal slate\) added/i)).toBeInTheDocument();
     vi.useRealTimers();
   });
@@ -106,8 +106,8 @@ describe('SCR-02 Catalog Listing, SCR-03 Product Detail & Orders Navigation', ()
     const ordersLinks = screen.getAllByRole('link', { name: /^orders$/i });
     fireEvent.click(ordersLinks[0]);
 
-    expect(screen.getByRole('heading', { name: /your demo orders/i })).toBeInTheDocument();
-    expect(screen.getByText('NC-DEMO-1042')).toBeInTheDocument();
-    expect(screen.getByText('DEMO / UNPAID')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /your orders/i })).toBeInTheDocument();
+    expect(screen.getByText('NC-2026-1042')).toBeInTheDocument();
+    expect(screen.getByText('Payment Pending')).toBeInTheDocument();
   });
 });

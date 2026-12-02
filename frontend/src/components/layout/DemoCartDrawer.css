@@ -128,7 +128,7 @@
   padding: var(--nc-space-2) var(--nc-space-3);
   border-radius: var(--nc-radius-sm);
   background-color: var(--nc-brand-soft);
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
   font-size: 12px;
   font-weight: 500;
 }

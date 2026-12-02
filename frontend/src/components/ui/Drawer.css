@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 60;
-  background-color: rgba(37, 43, 40, 0.42);
+  background-color: var(--nc-overlay-backdrop, rgba(37, 43, 40, 0.42));
   display: flex;
 }
 
@@ -81,5 +81,19 @@
 
 .nc-ui-icon-close:hover {
   background-color: var(--nc-brand-soft);
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
+}
+
+@media (max-width: 640px) {
+  .nc-ui-drawer-header {
+    padding: var(--nc-space-4);
+  }
+
+  .nc-ui-drawer-body {
+    padding: var(--nc-space-4);
+  }
+
+  .nc-ui-drawer-footer {
+    padding: var(--nc-space-4);
+  }
 }

@@ -27,6 +27,13 @@ export function formatMoney(amountUsd: number, currency: CurrencyCode): string {
   return `${cfg.symbol}${converted}`;
 }
 
+export function formatPaymentStatus(paymentMode?: string): string {
+  if (!paymentMode || paymentMode === 'DEMO_UNPAID') {
+    return 'Payment Pending';
+  }
+  return paymentMode;
+}
+
 export const NAV_CATEGORIES: Array<{ slug: string; label: string }> = [
   { slug: 'all', label: 'All Categories' },
   { slug: 'electronics-tech', label: 'Electronics & Tech' },
@@ -151,7 +158,7 @@ export const MARKETPLACE_GUARANTEES: GuaranteeItem[] = [
   },
   {
     id: 'g-demo',
-    title: 'Demo Checkout Mode',
-    description: 'Safe MVP order flow with immutable purchase-time snapshots.',
+    title: 'Transparent Order Checkout',
+    description: 'Orders record locked purchase-time pricing with no online charge.',
   },
 ];

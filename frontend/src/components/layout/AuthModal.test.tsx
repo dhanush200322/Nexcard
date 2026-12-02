@@ -39,7 +39,7 @@ describe('AuthModal — Task 17 Privacy & Account Deletion', () => {
     fireEvent.click(screen.getByRole('button', { name: /Privacy & Delete Account/i }));
 
     expect(
-      screen.getByText(/Past demo order records remain preserved in anonymized form/i)
+      screen.getByText(/Past order records remain preserved in anonymized form/i)
     ).toBeInTheDocument();
 
     // Missing password validation

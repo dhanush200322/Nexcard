@@ -48,7 +48,7 @@ export function DemoCartDrawer({
     <div className="nc-cart-drawer-footer">
       <div className="nc-cart-demo-notice">
         <ShieldAlert size={15} aria-hidden="true" />
-        <span>Demo Checkout Mode — Unpaid prototype cart (live payments disabled).</span>
+        <span>Online payment is inactive — orders confirm as Payment Pending with no charge.</span>
       </div>
 
       <div className="nc-cart-subtotal-row">
@@ -63,18 +63,18 @@ export function DemoCartDrawer({
           disabled={items.length === 0}
           onClick={() => handleNavigate('/checkout')}
         >
-          Proceed to Demo Checkout (Unpaid)
+          Proceed to Checkout
         </Button>
         <Button
           variant="secondary"
           fullWidth
           onClick={() => handleNavigate('/cart')}
         >
-          View Full Demo Cart
+          View Full Shopping Cart
         </Button>
         {items.length > 0 && (
           <Button variant="ghost" size="sm" fullWidth onClick={onClearCart}>
-            Clear Demo Cart
+            Clear Shopping Cart
           </Button>
         )}
       </div>
@@ -85,7 +85,7 @@ export function DemoCartDrawer({
     <Drawer
       open={open}
       onClose={onClose}
-      title={`Demo Cart (${items.reduce((s, i) => s + i.quantity, 0)})`}
+      title={`Shopping Cart (${items.reduce((s, i) => s + i.quantity, 0)})`}
       footer={footer}
     >
       {syncing && (
@@ -169,9 +169,9 @@ export function DemoCartDrawer({
 
       {items.length === 0 ? (
         <div className="nc-cart-empty">
-          <p className="nc-cart-empty-title">Your Demo Cart is empty</p>
+          <p className="nc-cart-empty-title">Your Shopping Cart is empty</p>
           <p className="nc-cart-empty-copy">
-            Add curated items from the storefront to preview bounded quantities and
+            Add curated items from the storefront to review live availability and
             multi-currency totals.
           </p>
         </div>
@@ -195,7 +195,7 @@ export function DemoCartDrawer({
                     type="button"
                     className="nc-cart-remove"
                     onClick={() => onRemoveItem(item.productId, item.variant)}
-                    aria-label={`Remove ${item.title} from Demo Cart`}
+                    aria-label={`Remove ${item.title} from Shopping Cart`}
                   >
                     <Trash2 size={15} />
                   </button>

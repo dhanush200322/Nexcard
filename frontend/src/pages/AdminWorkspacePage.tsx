@@ -9,6 +9,7 @@ import {
 } from '../components/states/SystemStates';
 import { Badge, Button, Card, Input, Modal, Pagination, Select } from '../components/ui';
 import { useMarketplace } from '../context/useMarketplace';
+import { formatPaymentStatus } from '../data/mockStorefront';
 import {
   fetchAdminOrderById,
   fetchAdminOrders,
@@ -375,7 +376,7 @@ export function AdminWorkspacePage() {
         <div>
           <h1 className="nc-catalog-title">Admin Moderation Console</h1>
           <p className="nc-catalog-count">
-            Manage user accounts, review seller applications, oversee demo orders, moderate products, and inspect audit logs.
+            Manage user accounts, review seller applications, oversee orders, moderate products, and inspect audit logs.
           </p>
         </div>
         <Button variant="secondary" onClick={() => navigate('/')}>
@@ -403,7 +404,7 @@ export function AdminWorkspacePage() {
                 <div className="nc-admin-metric-value">{overview.totalUsers}</div>
               </Card>
               <Card padding="md">
-                <div className="nc-admin-metric-label">Demo Orders</div>
+                <div className="nc-admin-metric-label">Total Orders</div>
                 <div className="nc-admin-metric-value">{overview.totalOrders}</div>
               </Card>
               <Card padding="md">
@@ -536,7 +537,7 @@ export function AdminWorkspacePage() {
           <Card padding="lg">
             <div className="nc-admin-section-head">
               <h2 className="nc-admin-section-title">
-                Demo Order Oversight ({ordersTotal})
+                Order Oversight ({ordersTotal})
               </h2>
               <div className="nc-admin-filters">
                 <Select
@@ -553,14 +554,14 @@ export function AdminWorkspacePage() {
 
             {ordersLoading ? (
               <p className="nc-admin-row-meta" role="status">
-                Loading demo orders...
+                Loading orders...
               </p>
             ) : ordersError ? (
               <ErrorBanner onRetry={() => void loadAdminOrders()} />
             ) : adminOrders.length === 0 ? (
               <EmptyState
                 title="No orders found"
-                description="No demo orders match the selected status filter."
+                description="No orders match the selected status filter."
                 actionLabel="Show All Orders"
                 onReset={() => {
                   setOrderStatusFilter('all');
@@ -583,7 +584,7 @@ export function AdminWorkspacePage() {
                         </div>
                       </div>
                       <div className="nc-admin-row-actions">
-                        <Badge variant="info">{ord.paymentMode}</Badge>
+                        <Badge variant="info">{formatPaymentStatus(ord.paymentMode)}</Badge>
                         <Badge variant="success" dot>
                           {ord.status}
                         </Badge>
@@ -1019,7 +1020,7 @@ export function AdminWorkspacePage() {
         ) : selectedOrderDetail ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <div className="nc-admin-row-actions">
-              <Badge variant="info">{selectedOrderDetail.paymentMode}</Badge>
+              <Badge variant="info">{formatPaymentStatus(selectedOrderDetail.paymentMode)}</Badge>
               <Badge variant="success" dot>
                 Overall: {selectedOrderDetail.status}
               </Badge>

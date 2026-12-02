@@ -118,20 +118,20 @@ function writeStoredBuyNowItem(item: CartLineItem | null): void {
 
 const ROLE_DEFAULTS: Record<DemoRole, DemoUserSession> = {
   guest: { role: 'guest', name: 'Guest Shopper', email: '' },
-  customer: { role: 'customer', name: 'Aarav Mehta', email: 'aarav@nexcart.demo' },
+  customer: { role: 'customer', name: 'Aarav Mehta', email: 'aarav@example.com' },
   seller_pending: {
     role: 'seller_pending',
     name: 'Studio Kyoto',
-    email: 'kyoto@nexcart.demo',
+    email: 'kyoto@example.com',
     sellerStatus: 'pending',
   },
   seller_approved: {
     role: 'seller_approved',
     name: 'Nordic Desk Studio',
-    email: 'nordic@nexcart.demo',
+    email: 'nordic@example.com',
     sellerStatus: 'approved',
   },
-  admin: { role: 'admin', name: 'Platform Moderator', email: 'admin@nexcart.demo' },
+  admin: { role: 'admin', name: 'Platform Moderator', email: 'moderator@nexcart.com' },
 };
 
 function initialHasToken(): boolean {
@@ -584,7 +584,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       setSession(ROLE_DEFAULTS[role]);
       pushToast({
         variant: 'info',
-        title: `Switched demo role to ${ROLE_DEFAULTS[role].name}`,
+        title: `Switched role to ${ROLE_DEFAULTS[role].name}`,
       });
     },
     [pushToast]
@@ -610,7 +610,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
 
   const signOutDemo = useCallback(() => {
     setSession(ROLE_DEFAULTS.guest);
-    pushToast({ variant: 'info', title: 'Signed out of demo session' });
+    pushToast({ variant: 'info', title: 'Signed out' });
   }, [pushToast]);
 
   const addToCart = useCallback(
@@ -813,7 +813,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
         (sum, item) => sum + item.unitPriceUsd * item.quantity,
         0
       );
-      const orderNumber = `NC-DEMO-${1042 + orders.length}`;
+      const orderNumber = `NC-2026-${1042 + orders.length}`;
       const newOrder: DemoOrder = {
         id: `ord-${Date.now()}`,
         orderNumber,
@@ -845,8 +845,8 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       setNotifications((prev) => [
         {
           id: `notif-${Date.now()}`,
-          title: `Demo Order ${orderNumber} Placed`,
-          message: 'Unpaid demo snapshot created. No live payment was processed.',
+          title: `Order ${orderNumber} Placed`,
+          message: 'Order recorded as Payment Pending. No online payment was processed.',
           createdAt: 'Just now',
           read: false,
           kind: 'order',
@@ -855,8 +855,8 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       ]);
       pushToast({
         variant: 'success',
-        title: `Demo Order ${orderNumber} Confirmed`,
-        message: 'Recorded in Demo/Unpaid mode.',
+        title: `Order ${orderNumber} Confirmed`,
+        message: 'Recorded as Payment Pending (no online charge).',
       });
       return newOrder;
     },
@@ -889,8 +889,8 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       setNotifications((prev) => [
         {
           id: `notif-${Date.now()}`,
-          title: `Demo Order ${newOrder.orderNumber} Placed`,
-          message: 'Unpaid demo snapshot persisted in MongoDB. No live payment was processed.',
+          title: `Order ${newOrder.orderNumber} Placed`,
+          message: 'Order recorded as Payment Pending. No online payment was processed.',
           createdAt: 'Just now',
           read: false,
           kind: 'order',
@@ -899,8 +899,8 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       ]);
       pushToast({
         variant: 'success',
-        title: `Demo Order ${newOrder.orderNumber} Confirmed`,
-        message: 'Recorded in Demo/Unpaid mode.',
+        title: `Order ${newOrder.orderNumber} Confirmed`,
+        message: 'Recorded as Payment Pending (no online charge).',
       });
       return newOrder;
     },

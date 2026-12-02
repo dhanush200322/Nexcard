@@ -102,7 +102,7 @@ export function SuccessBanner({
       <p className="nc-state-banner-copy">{message}</p>
       <div className="nc-state-banner-actions">
         <button type="button" className="nc-btn nc-btn-primary nc-btn-sm" onClick={onViewCart}>
-          View Demo Cart ({demoCartCount})
+          View Shopping Cart ({demoCartCount})
         </button>
       </div>
     </section>

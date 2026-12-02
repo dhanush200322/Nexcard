@@ -4,7 +4,13 @@
   gap: var(--nc-space-5);
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1200px) {
+  .nc-products-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
   .nc-products-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

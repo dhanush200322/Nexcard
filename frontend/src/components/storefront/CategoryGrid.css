@@ -18,7 +18,7 @@
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
 }
 
 .nc-section-title {
@@ -41,7 +41,7 @@
   padding: 0;
   font-size: 14px;
   font-weight: 600;
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
   cursor: pointer;
 }
 
@@ -108,7 +108,7 @@
   height: 30px;
   border-radius: var(--nc-radius-sm);
   background-color: var(--nc-brand-soft);
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -120,7 +120,7 @@
 }
 
 .nc-category-card:hover .nc-category-arrow {
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
   transform: translate(1px, -1px);
 }
 
@@ -144,16 +144,18 @@
 .nc-category-meta {
   font-size: 12px;
   font-weight: 600;
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
+}
+
+@media (max-width: 1120px) {
+  .nc-category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 1024px) {
   .nc-section-title {
     font-size: 22px;
-  }
-
-  .nc-category-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

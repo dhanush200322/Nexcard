@@ -93,8 +93,8 @@ describe('Phase 1 Frontend Upgrade — Auth UI & Buy Now', () => {
       target: { value: '98101' },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /Review Demo Order/i }));
-    expect(await screen.findByText(/Review Demo Order/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Review Order/i }));
+    expect(await screen.findByText(/Review Your Order/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Qty 2/i).length).toBeGreaterThanOrEqual(2);
   });
 });

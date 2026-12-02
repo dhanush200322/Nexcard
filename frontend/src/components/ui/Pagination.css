@@ -49,7 +49,7 @@
 .nc-ui-page-btn:hover:not(:disabled) {
   border-color: var(--nc-brand-primary);
   background-color: var(--nc-brand-soft);
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
 }
 
 .nc-ui-page-btn.is-active {

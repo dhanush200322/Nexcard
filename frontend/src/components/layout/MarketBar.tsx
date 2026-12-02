@@ -38,7 +38,7 @@ export function MarketBar({ currency, onCurrencyChange }: MarketBarProps) {
           <ThemeSelector />
         </div>
         <span className="nc-demo-notice">
-          MVP Demo Environment &bull; Unpaid Demo Checkout
+          Verified Makers &bull; Payment Pending at Checkout (No Online Charge)
         </span>
       </div>
     </div>

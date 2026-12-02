@@ -37,19 +37,19 @@ export function CartPage() {
       <nav className="nc-breadcrumbs" aria-label="Breadcrumb">
         <Link to="/">Home</Link>
         <span aria-hidden="true">/</span>
-        <span>Demo Cart</span>
+        <span>Shopping Cart</span>
       </nav>
 
       <header className="nc-cart-page-header nc-catalog-enter">
         <div>
-          <h1 className="nc-catalog-title">Your Demo Cart ({cartCount})</h1>
+          <h1 className="nc-catalog-title">Your Shopping Cart ({cartCount})</h1>
           <p className="nc-catalog-count">
             Quantities are bounded by studio inventory and totals recalculate automatically in {currency}.
           </p>
         </div>
         {cartItems.length > 0 && (
           <Button variant="ghost" size="sm" onClick={() => setConfirmClearOpen(true)}>
-            Clear Demo Cart
+            Clear Cart
           </Button>
         )}
       </header>
@@ -138,8 +138,8 @@ export function CartPage() {
 
       {cartItems.length === 0 ? (
         <EmptyState
-          title="Your Demo Cart is empty"
-          description="Explore curated products from verified makers to test multi-currency cart totals and demo checkout."
+          title="Your Shopping Cart is empty"
+          description="Explore curated products from verified makers to build your order and review multi-currency totals."
           actionLabel="Continue Shopping"
           onReset={() => navigate('/catalog')}
         />
@@ -233,7 +233,7 @@ export function CartPage() {
             <Card padding="md" className="nc-cart-summary-card">
               <div className="nc-summary-head">
                 <h2 className="nc-summary-title">Order Summary</h2>
-                <Badge variant="info">DEMO / UNPAID</Badge>
+                <Badge variant="info">Payment Pending</Badge>
               </div>
 
               <dl className="nc-summary-rows">
@@ -247,7 +247,7 @@ export function CartPage() {
                 </div>
                 <div className="nc-summary-row">
                   <dt>Estimated Tax</dt>
-                  <dd>{formatMoney(0, currency)} (Demo)</dd>
+                  <dd>{formatMoney(0, currency)}</dd>
                 </div>
                 <div className="nc-summary-row is-total">
                   <dt>Estimated Total ({currency})</dt>
@@ -259,7 +259,7 @@ export function CartPage() {
 
               <div className="nc-cart-demo-notice">
                 <ShieldAlert size={15} aria-hidden="true" />
-                <span>Live payment processing is disabled in MVP v1.3.</span>
+                <span>Online card payments are inactive — orders record without charge.</span>
               </div>
 
               <Button
@@ -268,7 +268,7 @@ export function CartPage() {
                 fullWidth
                 onClick={() => navigate('/checkout')}
               >
-                Continue to Demo Checkout
+                Continue to Checkout
               </Button>
               <Button
                 variant="secondary"
@@ -290,7 +290,7 @@ export function CartPage() {
       <Modal
         open={confirmClearOpen}
         onClose={() => setConfirmClearOpen(false)}
-        title="Clear Demo Cart?"
+        title="Clear Shopping Cart?"
         footer={
           <>
             <Button variant="secondary" size="sm" onClick={() => setConfirmClearOpen(false)}>
@@ -310,7 +310,7 @@ export function CartPage() {
         }
       >
         <p style={{ margin: 0, fontSize: '14px', color: 'var(--nc-text-secondary)' }}>
-          Remove all {cartCount} item{cartCount === 1 ? '' : 's'} from your Demo Cart?
+          Remove all {cartCount} item{cartCount === 1 ? '' : 's'} from your Shopping Cart?
         </p>
       </Modal>
     </StorefrontShell>

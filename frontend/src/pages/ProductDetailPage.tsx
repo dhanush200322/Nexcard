@@ -208,7 +208,7 @@ export function ProductDetailPage() {
       addToCart(product, quantity, selectedVariant);
       setAddingMain(false);
       setSuccessNotice(
-        `${quantity} × ${product.title}${selectedVariant ? ` (${selectedVariant})` : ''} added to Demo Cart.`
+        `${quantity} × ${product.title}${selectedVariant ? ` (${selectedVariant})` : ''} added to your shopping cart.`
       );
     }, 180);
   }
@@ -219,7 +219,7 @@ export function ProductDetailPage() {
       addToCart(item, 1);
       setAddingRelatedId(null);
       setSuccessNotice(
-        `${item.title} (${formatMoney(item.priceUsd, currency)} ${currency}) added to Demo Cart.`
+        `${item.title} (${formatMoney(item.priceUsd, currency)} ${currency}) added to your shopping cart.`
       );
     }, 180);
   }
@@ -234,7 +234,7 @@ export function ProductDetailPage() {
     >
       {successNotice && (
         <SuccessBanner
-          title="Added to Demo Cart"
+          title="Added to Shopping Cart"
           message={successNotice}
           demoCartCount={cartCount}
           onDismiss={() => setSuccessNotice(null)}
@@ -387,7 +387,7 @@ export function ProductDetailPage() {
               onClick={handleAddMainToCart}
             >
               {addingMain
-                ? 'Adding to Demo Cart...'
+                ? 'Adding to Cart...'
                 : outOfStock
                   ? 'Currently Unavailable — Out of Stock'
                   : `Add to Cart — ${formatMoney(product.priceUsd * quantity, currency)}`}
@@ -434,7 +434,7 @@ export function ProductDetailPage() {
             </li>
             <li>
               <LockKeyhole size={16} aria-hidden="true" />
-              <span>Demo Checkout Mode — live payment processing is disabled</span>
+              <span>Online payment inactive — orders submit as Payment Pending</span>
             </li>
           </ul>
         </Card>

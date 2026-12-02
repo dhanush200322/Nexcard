@@ -66,7 +66,7 @@
 .nc-filter-option.is-active {
   background-color: var(--nc-brand-soft);
   border-color: var(--nc-border);
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
   font-weight: 600;
 }
 
@@ -102,7 +102,7 @@
 .nc-preset-chip:hover {
   border-color: var(--nc-brand-primary);
   background-color: var(--nc-brand-soft);
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
 }
 
 .nc-preset-chip.is-active {

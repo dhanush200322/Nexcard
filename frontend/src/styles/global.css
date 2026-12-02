@@ -32,6 +32,11 @@ a {
   text-decoration: none;
 }
 
+::selection {
+  background-color: color-mix(in srgb, var(--nc-brand-primary) 22%, transparent);
+  color: var(--nc-text-primary);
+}
+
 :focus-visible {
   outline: 2px solid var(--nc-info);
   outline-offset: 2px;
@@ -99,7 +104,7 @@ a {
 
 .nc-btn-secondary {
   background-color: var(--nc-surface);
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
   border-color: var(--nc-border);
 }
 
@@ -110,7 +115,7 @@ a {
 
 .nc-btn-soft {
   background-color: var(--nc-brand-soft);
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
   border-color: var(--nc-border);
 }
 
@@ -120,7 +125,7 @@ a {
 
 .nc-btn-danger {
   background-color: var(--nc-error);
-  color: var(--nc-surface);
+  color: var(--nc-on-primary, #ffffff);
 }
 
 .nc-btn-danger:hover:not(:disabled) {
@@ -144,6 +149,13 @@ a {
   box-shadow: var(--nc-shadow-card);
 }
 
+/* Laptop breakpoint (<= 1280px) */
+@media (max-width: 1280px) {
+  .nc-container {
+    padding-inline: 40px;
+  }
+}
+
 /* Tablet breakpoint (<= 1024px, aligned to 768px Penpot spec) */
 @media (max-width: 1024px) {
   .nc-container {
@@ -155,6 +167,12 @@ a {
 @media (max-width: 640px) {
   .nc-container {
     padding-inline: var(--nc-space-4);
+  }
+}
+
+@media (max-width: 480px) {
+  .nc-container {
+    padding-inline: 14px;
   }
 }
 

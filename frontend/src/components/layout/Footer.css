@@ -86,7 +86,7 @@
 
 .nc-footer-list a:hover,
 .nc-footer-list button:hover {
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
   text-decoration: underline;
 }
 

@@ -1,15 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#263B35" />
-  <text
-    x="50%"
-    y="53%"
-    dominant-baseline="middle"
-    text-anchor="middle"
-    fill="#FFFFFF"
-    font-family="Inter, system-ui, sans-serif"
-    font-size="34"
-    font-weight="700"
-  >
-    N
-  </text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#263B35" />
+  <rect x="2" y="2" width="60" height="60" rx="14" stroke="#8AD0B8" stroke-opacity="0.24" stroke-width="1.5" />
+  <path
+    d="M17 43V22.5C17 20.567 18.567 19 20.5 19H21.4C22.7 19 23.9 19.72 24.5 20.86L35.8 41.2C36.35 42.2 37.75 41.8 37.75 40.66V21.5"
+    stroke="#FFFFFF"
+    stroke-width="4.8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M27 47.5C33.5 50.8 42.2 49.4 47.2 43.2C48.8 41.2 49.8 38.8 50.2 36.2"
+    stroke="#8AD0B8"
+    stroke-width="3.8"
+    stroke-linecap="round"
+  />
+  <circle cx="48.5" cy="21" r="4.2" fill="#8AD0B8" />
 </svg>

@@ -139,7 +139,7 @@ export function HomePage() {
       addToCart(product, 1);
       setAddingProductId(null);
       setSuccessNotice(
-        `${product.title} (${formatMoney(product.priceUsd, currency)} ${currency}) has been added. Server-validated totals updated.`
+        `${product.title} (${formatMoney(product.priceUsd, currency)} ${currency}) added to your shopping cart.`
       );
     }, 180);
   }
@@ -163,7 +163,7 @@ export function HomePage() {
     >
       {successNotice && (
         <SuccessBanner
-          title="Added to Demo Cart"
+          title="Added to Shopping Cart"
           message={successNotice}
           demoCartCount={cartCount}
           onDismiss={() => setSuccessNotice(null)}
@@ -249,7 +249,7 @@ export function HomePage() {
         <GuaranteesStrip guarantees={MARKETPLACE_GUARANTEES} />
       </RevealSection>
 
-      {(import.meta.env.DEV || import.meta.env.MODE === 'test') && (
+      {import.meta.env.MODE === 'test' && (
         <aside
           id="scr-11-states"
           className="nc-qa-state-bar"

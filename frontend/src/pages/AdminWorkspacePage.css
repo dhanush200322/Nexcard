@@ -10,6 +10,13 @@
   gap: var(--nc-space-4, 16px);
 }
 
+@media (max-width: 480px) {
+  .nc-admin-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--nc-space-3, 12px);
+  }
+}
+
 .nc-admin-metric-label {
   font-size: 12px;
   color: var(--nc-text-secondary);
@@ -18,6 +25,7 @@
 .nc-admin-metric-value {
   font-size: 22px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--nc-text-primary);
   margin-top: 4px;
 }
@@ -164,13 +172,13 @@
 }
 
 .nc-admin-review-product-link {
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
   font-weight: 600;
   text-decoration: underline;
 }
 
 .nc-admin-review-product-link:hover {
-  color: var(--nc-brand-primary-hover);
+  color: var(--nc-brand-text, var(--nc-brand-primary-hover));
 }
 
 .nc-admin-review-rating {
@@ -236,6 +244,6 @@
   border-radius: var(--nc-radius-md, 10px);
   background-color: var(--nc-brand-soft, #eef6f0);
   border: 1px solid var(--nc-brand-primary, #1f6b45);
-  color: var(--nc-brand-primary, #1f6b45);
+  color: var(--nc-brand-text, var(--nc-brand-primary, #1f6b45));
   font-size: 13px;
 }

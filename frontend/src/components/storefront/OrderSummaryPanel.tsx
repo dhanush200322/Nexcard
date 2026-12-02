@@ -39,7 +39,7 @@ export function OrderSummaryPanel({
         <h2 className="nc-summary-title">Order Summary</h2>
         <div className="nc-order-summary-badges">
           {isBuyNowMode && <Badge variant="brand">Direct Buy Now</Badge>}
-          <Badge variant="info">DEMO / UNPAID</Badge>
+          <Badge variant="info">Payment Pending</Badge>
         </div>
       </div>
 
@@ -81,7 +81,7 @@ export function OrderSummaryPanel({
           <dd>{formatMoney(subtotalUsd, currency)}</dd>
         </div>
         <div className="nc-order-summary-row">
-          <dt>Demo Shipping</dt>
+          <dt>Shipping</dt>
           <dd>{shippingUsd > 0 ? formatMoney(shippingUsd, currency) : 'Free'}</dd>
         </div>
         <div className="nc-order-summary-divider" role="separator" />
@@ -94,7 +94,7 @@ export function OrderSummaryPanel({
       <p className="nc-order-summary-footnote">
         <LockKeyhole size={13} aria-hidden="true" />
         <span>
-          {items.length} line item{items.length === 1 ? '' : 's'} &bull; Live payments disabled
+          {items.length} line item{items.length === 1 ? '' : 's'} &bull; No online payment collected
         </span>
       </p>
     </Card>

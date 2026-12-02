@@ -5,7 +5,7 @@ import {
   type AuthFormMode,
 } from '../components/layout/AuthCredentialsForm';
 import { ThemeSelector } from '../components/layout/ThemeSelector';
-import { Badge, Button, Card } from '../components/ui';
+import { Badge, Button, Card, NexCartLogo } from '../components/ui';
 import { useMarketplace } from '../context/useMarketplace';
 import './AuthPages.css';
 
@@ -48,13 +48,7 @@ function AuthSplitPage({ initialMode }: AuthSplitPageProps) {
     <div className="nc-auth-page">
       <header className="nc-auth-page-topbar">
         <Link to="/" className="nc-brand" aria-label="NexCart Home">
-          <span className="nc-logo-mark" aria-hidden="true">
-            N
-          </span>
-          <span className="nc-brand-text">
-            <span className="nc-brand-name">NexCart</span>
-            <span className="nc-brand-sub">Global Marketplace</span>
-          </span>
+          <NexCartLogo size="md" subtitle="Global Marketplace" />
         </Link>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
@@ -94,7 +88,7 @@ function AuthSplitPage({ initialMode }: AuthSplitPageProps) {
               <PackageCheck size={18} aria-hidden="true" />
               <div>
                 <strong>Server-Validated Checkout</strong>
-                Pricing, stock, and order snapshots are validated directly in MongoDB.
+                Pricing, stock availability, and order totals are verified server-side at checkout.
               </div>
             </li>
             <li className="nc-auth-trust-item">

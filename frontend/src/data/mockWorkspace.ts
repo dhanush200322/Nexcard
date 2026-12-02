@@ -27,8 +27,8 @@ export const INITIAL_DEMO_CART: CartLineItem[] = [
 
 export const INITIAL_DEMO_ORDERS: DemoOrder[] = [
   {
-    id: 'ord-demo-1042',
-    orderNumber: 'NC-DEMO-1042',
+    id: 'ord-1042',
+    orderNumber: 'NC-2026-1042',
     createdAt: '2026-11-28T14:20:00Z',
     status: 'Shipped',
     paymentMode: 'DEMO_UNPAID',
@@ -68,16 +68,16 @@ export const INITIAL_DEMO_ORDERS: DemoOrder[] = [
 export const INITIAL_NOTIFICATIONS: AppNotification[] = [
   {
     id: 'notif-1',
-    title: 'Order NC-DEMO-1042 Shipped',
-    message: 'Atelier Light marked Ergonomic Task Lamp as shipped in demo tracking.',
+    title: 'Order NC-2026-1042 Shipped',
+    message: 'Atelier Light marked Ergonomic Task Lamp as shipped.',
     createdAt: '2 hours ago',
     read: false,
     kind: 'order',
   },
   {
     id: 'notif-2',
-    title: 'Demo Checkout Reminder',
-    message: 'Live payments remain disabled for MVP v1.3. Orders record immutable demo snapshots.',
+    title: 'Checkout Payment Notice',
+    message: 'Online card payments are inactive. Orders are recorded as Payment Pending without charge.',
     createdAt: '1 day ago',
     read: true,
     kind: 'system',
@@ -87,7 +87,7 @@ export const INITIAL_NOTIFICATIONS: AppNotification[] = [
 export const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [
   {
     id: 'aud-1',
-    actor: 'admin@nexcart.demo',
+    actor: 'moderator@nexcart.com',
     action: 'seller.approve',
     entity: 'SellerProfile: Nordic Desk Studio',
     timestamp: '2026-11-29 09:14 UTC',
@@ -95,7 +95,7 @@ export const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [
   },
   {
     id: 'aud-2',
-    actor: 'admin@nexcart.demo',
+    actor: 'moderator@nexcart.com',
     action: 'product.status.update',
     entity: 'Product: Ceramic Pour-Over Set',
     timestamp: '2026-11-29 11:42 UTC',

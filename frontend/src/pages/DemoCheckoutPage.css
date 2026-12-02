@@ -35,7 +35,7 @@
 .nc-step-pill.is-complete {
   background-color: var(--nc-brand-soft);
   border-color: var(--nc-border);
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
 }
 
 .nc-checkout-layout {
@@ -80,7 +80,7 @@
   border-radius: var(--nc-radius-md);
   background-color: var(--nc-brand-soft);
   border: 1px solid var(--nc-border);
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
   font-size: 13px;
 }
 

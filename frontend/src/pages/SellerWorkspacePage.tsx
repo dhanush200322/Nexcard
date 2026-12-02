@@ -5,6 +5,7 @@ import { SellerProductFormModal } from '../components/seller/SellerProductFormMo
 import { EmptyState, ErrorBanner, LoadingSkeletonGrid } from '../components/states/SystemStates';
 import { Badge, Button, Card, FallbackImage, Input, Pagination, Select } from '../components/ui';
 import { useMarketplace } from '../context/useMarketplace';
+import { formatPaymentStatus } from '../data/mockStorefront';
 import { resolveMediaUrl } from '../services/apiContract';
 import {
   applyForSeller,
@@ -217,7 +218,7 @@ export function SellerWorkspacePage() {
         <div>
           <h1 className="nc-catalog-title">Seller Workspace</h1>
           <p className="nc-catalog-count">
-            Manage your verified maker application, catalog listings, stock, and assigned demo order lines.
+            Manage your verified maker application, catalog listings, stock, and assigned customer order lines.
           </p>
         </div>
         <Button variant="secondary" onClick={() => navigate('/catalog')}>
@@ -340,13 +341,13 @@ export function SellerWorkspacePage() {
               </Card>
               <Card padding="md">
                 <div style={{ fontSize: '12px', color: 'var(--nc-text-secondary)' }}>
-                  Assigned Orders (Demo)
+                  Assigned Orders
                 </div>
                 <div style={{ fontSize: '22px', fontWeight: 700, marginTop: '4px' }}>
                   {dashboard.metrics.assignedOrders}
                 </div>
                 <div style={{ fontSize: '12px', color: 'var(--nc-text-secondary)' }}>
-                  {formatPrice(dashboard.metrics.demoRevenueUsd)} unpaid demo
+                  {formatPrice(dashboard.metrics.demoRevenueUsd)} pending order value
                 </div>
               </Card>
             </div>
@@ -531,7 +532,7 @@ export function SellerWorkspacePage() {
                           {ord.shippingDestination.city}, {ord.shippingDestination.country}
                         </span>
                       </div>
-                      <Badge variant="info">{ord.paymentMode}</Badge>
+                      <Badge variant="info">{formatPaymentStatus(ord.paymentMode)}</Badge>
                     </div>
                     {ord.items.map((line) => (
                       <div

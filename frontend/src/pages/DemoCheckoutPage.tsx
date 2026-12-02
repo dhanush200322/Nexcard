@@ -160,7 +160,7 @@ export function DemoCheckoutPage() {
           setSubmitting(false);
           pushToast({
             variant: 'error',
-            title: 'Could not place demo order',
+            title: 'Could not place order',
             message: err instanceof Error ? err.message : 'Checkout request failed',
           });
         });
@@ -200,21 +200,21 @@ export function DemoCheckoutPage() {
       <nav className="nc-breadcrumbs" aria-label="Breadcrumb">
         <Link to="/">Home</Link>
         <span aria-hidden="true">/</span>
-        <Link to="/cart">Demo Cart</Link>
+        <Link to="/cart">Shopping Cart</Link>
         <span aria-hidden="true">/</span>
-        <span>Demo Checkout</span>
+        <span>Checkout</span>
       </nav>
 
       <header className="nc-checkout-header nc-catalog-enter">
         <div>
-          <span className="nc-section-eyebrow">MVP Demo Checkout — No Payment Collected</span>
+          <span className="nc-section-eyebrow">Checkout — No Online Payment Collected</span>
           <h1 className="nc-catalog-title">
             {step === 'details' && 'Checkout Details'}
-            {step === 'review' && 'Review Demo Order'}
-            {step === 'confirmation' && 'Demo Order Confirmed'}
+            {step === 'review' && 'Review Your Order'}
+            {step === 'confirmation' && 'Order Confirmed'}
           </h1>
           <p className="nc-catalog-count">
-            Live payment gateways remain disabled. Orders record immutable demo snapshots.
+            Online card processing is currently inactive. Orders record locked purchase-time pricing without charge.
           </p>
         </div>
 
@@ -237,11 +237,11 @@ export function DemoCheckoutPage() {
 
       {step !== 'confirmation' && checkoutItems.length === 0 ? (
         <EmptyState
-          title={isBuyNowMode ? 'No Buy Now item selected' : 'Your Demo Cart is empty'}
+          title={isBuyNowMode ? 'No Buy Now item selected' : 'Your Shopping Cart is empty'}
           description={
             isBuyNowMode
-              ? 'Select a product and click Buy Now to start direct demo checkout.'
-              : 'Add curated items before starting Demo Checkout.'
+              ? 'Select a product and click Buy Now to start express checkout.'
+              : 'Add curated items before starting checkout.'
           }
           actionLabel="Continue Shopping"
           onReset={() => navigate('/catalog')}
@@ -254,7 +254,7 @@ export function DemoCheckoutPage() {
                 <form className="nc-checkout-form" onSubmit={handleReviewSubmit} noValidate>
                   <div className="nc-checkout-section-head">
                     <h2 className="nc-summary-title">Contact &amp; Shipping Address</h2>
-                    <Badge variant="info">DEMO / UNPAID</Badge>
+                    <Badge variant="info">Payment Pending</Badge>
                   </div>
 
                   <div className="nc-form-grid">
@@ -268,7 +268,7 @@ export function DemoCheckoutPage() {
                     <Input
                       label="Email Address"
                       type="email"
-                      placeholder="aarav@nexcart.demo"
+                      placeholder="alex@example.com"
                       value={form.email}
                       error={errors.email}
                       onChange={(e) => updateField('email', e.target.value)}
@@ -310,20 +310,20 @@ export function DemoCheckoutPage() {
                   <div className="nc-checkout-demo-box">
                     <ShieldAlert size={16} aria-hidden="true" />
                     <div>
-                      <strong>Payment Disabled (MVP Demo Mode)</strong>
+                      <strong>Online Payment Collection Inactive</strong>
                       <p>
-                        No card details are collected. Submitting creates an unpaid demo order
-                        snapshot labeled <code>DEMO / UNPAID</code>.
+                        No card details are collected. Submitting places an order recorded as{' '}
+                        <strong>Payment Pending</strong> with zero online charge.
                       </p>
                     </div>
                   </div>
 
                   <div className="nc-checkout-actions">
                     <Button variant="secondary" onClick={() => navigate('/cart')}>
-                      Back to Demo Cart
+                      Back to Shopping Cart
                     </Button>
                     <Button type="submit" variant="primary" size="lg">
-                      Review Demo Order &rarr;
+                      Review Order &rarr;
                     </Button>
                   </div>
                 </form>
@@ -334,7 +334,7 @@ export function DemoCheckoutPage() {
               <Card padding="lg" className="nc-review-card">
                 <div className="nc-checkout-section-head">
                   <h2 className="nc-summary-title">Final Order Review</h2>
-                  <Badge variant="info">DEMO / UNPAID</Badge>
+                  <Badge variant="info">Payment Pending</Badge>
                 </div>
 
                 <div className="nc-review-address-box">
@@ -378,8 +378,8 @@ export function DemoCheckoutPage() {
                   <div>
                     <strong>Duplicate-Submit Guard Active</strong>
                     <p>
-                      Placing this order records an immutable purchase-time snapshot in demo
-                      order history with zero charge.
+                      Placing this order saves a locked purchase-time pricing and shipping snapshot
+                      with zero online charge.
                     </p>
                   </div>
                 </div>
@@ -394,7 +394,7 @@ export function DemoCheckoutPage() {
                     loading={submitting}
                     onClick={handlePlaceDemoOrder}
                   >
-                    {submitting ? 'Placing Demo Order...' : 'Place Demo Order (Unpaid)'}
+                    {submitting ? 'Submitting Order...' : 'Submit Order (No Charge)'}
                   </Button>
                 </div>
               </Card>
@@ -411,15 +411,15 @@ export function DemoCheckoutPage() {
                       <Badge variant="success" dot>
                         Order Placed
                       </Badge>
-                      <Badge variant="info">DEMO / UNPAID</Badge>
+                      <Badge variant="info">Payment Pending</Badge>
                     </div>
                     <h2 className="nc-confirm-title">
-                      Thank you — Demo Order {confirmedOrder.orderNumber} is recorded
+                      Thank you — Order {confirmedOrder.orderNumber} is confirmed
                     </h2>
                     <p className="nc-confirm-copy">
-                      Saved as an immutable snapshot for {confirmedOrder.shippingAddress.fullName} (
+                      Saved with locked pricing for {confirmedOrder.shippingAddress.fullName} (
                       {confirmedOrder.shippingAddress.city},{' '}
-                      {confirmedOrder.shippingAddress.country}). No live payment was charged.
+                      {confirmedOrder.shippingAddress.country}). Payment status is Pending — no online charge was collected.
                     </p>
                   </div>
                 </div>

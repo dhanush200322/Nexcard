@@ -87,7 +87,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
             <Badge variant="success">Authenticated</Badge>
           </div>
           <p style={{ margin: 0, fontSize: '13px', color: 'var(--nc-text-secondary)' }}>
-            Your cart and unpaid demo orders are synced with your MongoDB customer account.
+            Your shopping cart, wishlist, and order history are synced with your NexCart customer account.
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
             <Link to="/seller" onClick={onClose} className="nc-btn nc-btn-sm nc-btn-secondary">
@@ -140,7 +140,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
                   <p style={{ margin: 0, fontSize: '13px', color: 'var(--nc-text-secondary)' }}>
                     Deleting your account immediately ends all active sessions, removes your
                     saved wishlist, cart, and notifications, and anonymizes your profile.
-                    Past demo order records remain preserved in anonymized form for
+                    Past order records remain preserved in anonymized form for
                     historical and seller fulfillment integrity.
                   </p>
                   {deleteError && (

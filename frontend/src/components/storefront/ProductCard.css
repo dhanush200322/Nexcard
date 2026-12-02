@@ -48,14 +48,14 @@
 }
 
 .nc-wishlist-icon-btn:hover:not(:disabled) {
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
   border-color: var(--nc-brand-primary);
   background-color: var(--nc-surface);
   transform: scale(1.04);
 }
 
 .nc-wishlist-icon-btn.is-saved {
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
   background-color: var(--nc-brand-soft);
   border-color: var(--nc-brand-primary);
 }
@@ -113,10 +113,14 @@
   align-items: center;
   gap: 4px;
   font-weight: 600;
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .nc-product-card:hover .nc-image-el {
+    transform: scale(1.03);
+  }
+
   .nc-product-card:hover .nc-product-hover-reveal,
   .nc-product-card:focus-within .nc-product-hover-reveal {
     opacity: 1;
@@ -143,7 +147,7 @@
 }
 
 .nc-product-title-link:hover {
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
   text-decoration: underline;
 }
 
@@ -192,6 +196,7 @@
 .nc-product-price {
   font-size: 17px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--nc-text-primary);
 }
 
@@ -204,6 +209,12 @@
 .nc-product-actions .nc-ui-btn {
   width: 100%;
   padding-inline: 10px;
+}
+
+@media (max-width: 380px) {
+  .nc-product-actions {
+    grid-template-columns: 1fr;
+  }
 }
 
 .nc-spin {

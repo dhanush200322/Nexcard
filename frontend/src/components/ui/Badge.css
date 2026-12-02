@@ -20,7 +20,7 @@
 
 .nc-ui-badge--brand {
   background-color: var(--nc-brand-soft);
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
 }
 
 .nc-ui-badge--success {

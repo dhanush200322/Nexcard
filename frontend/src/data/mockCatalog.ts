@@ -361,7 +361,7 @@ export const CATALOG_PRODUCTS: ProductItem[] = [
     variants: ['Charcoal / Pine'],
     featured: false,
     releaseOrder: 1,
-    shippingNote: 'Restocking soon — unavailable for immediate demo checkout',
+    shippingNote: 'Restocking soon — temporarily unavailable for checkout',
     specs: [
       { label: 'Dimensions', value: '280 × 140 × 24 mm' },
       { label: 'Materials', value: 'Recycled PET Acoustic Felt & Anodized Tray' },

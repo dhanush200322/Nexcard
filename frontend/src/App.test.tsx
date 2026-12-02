@@ -16,8 +16,10 @@ describe('NexCart Storefront (SCR-01 & SCR-11)', () => {
     expect(screen.getByRole('heading', { name: /featured products/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /new arrivals & studio drops/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /verified makers & studios/i })).toBeInTheDocument();
-    expect(screen.getByText('Demo Cart (2)')).toBeInTheDocument();
-    expect(screen.getByText(/mvp demo environment/i)).toBeInTheDocument();
+    expect(screen.getByText('Shopping Cart (2)')).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/no online charge/i).length
+    ).toBeGreaterThanOrEqual(1);
 
     const headphonesImg = screen.getAllByAltText('Studio Wireless Headphones')[0];
     expect(headphonesImg).toHaveAttribute('src', '/images/products/prod-01-headphones.png');
@@ -68,18 +70,18 @@ describe('NexCart Storefront (SCR-01 & SCR-11)', () => {
     const addButtons = screen.getAllByRole('button', { name: /add to cart/i });
     fireEvent.click(addButtons[0]);
 
-    expect(screen.getByText(/adding to demo cart/i)).toBeInTheDocument();
+    expect(screen.getByText(/adding to cart/i)).toBeInTheDocument();
 
     act(() => {
       vi.advanceTimersByTime(200);
     });
 
-    expect(screen.getByText('Demo Cart (3)')).toBeInTheDocument();
-    expect(screen.getByText(/added to demo cart/i)).toBeInTheDocument();
+    expect(screen.getByText('Shopping Cart (3)')).toBeInTheDocument();
+    expect(screen.getByText(/added to shopping cart/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /demo cart with 3 items/i }));
-    expect(screen.getByRole('dialog', { name: /demo cart \(3\)/i })).toBeInTheDocument();
-    expect(screen.getByText(/unpaid prototype cart/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /shopping cart with 3 items/i }));
+    expect(screen.getByRole('dialog', { name: /shopping cart \(3\)/i })).toBeInTheDocument();
+    expect(screen.getByText(/online payment is inactive/i)).toBeInTheDocument();
 
     vi.useRealTimers();
   });

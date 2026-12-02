@@ -172,6 +172,7 @@
 
 .nc-order-item-total {
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
   color: var(--nc-text-primary);
 }
 
@@ -187,4 +188,5 @@
 
 .nc-order-total {
   font-size: 15px;
+  font-variant-numeric: tabular-nums;
 }

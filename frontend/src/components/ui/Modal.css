@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 70;
-  background-color: rgba(37, 43, 40, 0.45);
+  background-color: var(--nc-overlay-backdrop, rgba(37, 43, 40, 0.45));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -59,6 +59,25 @@
   border-top: 1px solid var(--nc-border);
   background-color: var(--nc-page-bg);
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--nc-space-3);
+}
+
+@media (max-width: 640px) {
+  .nc-ui-modal-backdrop {
+    padding: var(--nc-space-3);
+  }
+
+  .nc-ui-modal-header {
+    padding: var(--nc-space-4);
+  }
+
+  .nc-ui-modal-body {
+    padding: var(--nc-space-4);
+  }
+
+  .nc-ui-modal-footer {
+    padding: var(--nc-space-3) var(--nc-space-4);
+  }
 }

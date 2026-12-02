@@ -139,7 +139,7 @@
 }
 
 .nc-nav-link:hover {
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
 }
 
 .nc-notif-btn {
@@ -167,7 +167,7 @@
 
 .nc-notif-btn:hover:not(:disabled) {
   background-color: var(--nc-brand-soft);
-  color: var(--nc-brand-primary);
+  color: var(--nc-brand-text, var(--nc-brand-primary));
 }
 
 .nc-notif-dot {
